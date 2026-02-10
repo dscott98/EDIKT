@@ -1,0 +1,144 @@
+# Target State Criteria (TSC) Schema
+# Defines field types, required/optional status, and validation constraints.
+# Reference: Doc 5 (Artifact Schema Catalog) §2 (common fields) + §4 (TSC fields)
+# Template: edikt/directive/templates/tsc.yml
+
+artifact_type_value: tsc
+
+# --- Common Metadata Fields (§2) ---
+common_fields:
+  schema_version:
+    type: string
+    required: true
+    pattern: '^\d+\.\d+\.\d+$'
+    description: "Semver version of this artifact's schema."
+
+  artifact_type:
+    type: enum
+    required: true
+    values: [tsc]
+    description: "Must be 'tsc' for this artifact."
+
+  run_id:
+    type: string
+    required: true
+    constraints:
+      - non_empty
+      - "Must match the parent directory name in runs/<run-id>/."
+    description: "The governed run this artifact belongs to."
+
+  revision:
+    type: integer
+    required: true
+    constraints:
+      - ">=1"
+      - "Increments by exactly 1 on each material update."
+    description: "Monotonically increasing revision number within the run."
+
+  created_at:
+    type: string
+    required: true
+    format: ISO-8601
+    description: "Timestamp of initial creation."
+
+  updated_at:
+    type: string
+    required: true
+    format: ISO-8601
+    description: "Timestamp of most recent revision."
+
+  created_by:
+    type: enum
+    required: true
+    values: [orchestrator, builder, verifier, council_member, human_stakeholder]
+    description: "Role that created the artifact."
+
+  updated_by:
+    type: enum
+    required: true
+    values: [orchestrator, builder, verifier, council_member, human_stakeholder]
+    description: "Role that made the most recent revision."
+
+# --- TSC Fields (§4) ---
+fields:
+  source_target_state_revision:
+    type: integer
+    required: true
+    constraints:
+      - ">=1"
+      - "Must reference an existing revision of target-state.yml."
+    description: "Revision of target-state.yml this TSC derives from."
+
+  criteria:
+    type: array
+    required: true
+    constraints:
+      - "At least one entry."
+    items:
+      type: object
+      fields:
+        id:
+          type: string
+          required: true
+          pattern: '^TSC\d{3,}$'
+          constraints:
+            - "Unique within the artifact."
+          description: "Criterion ID (e.g., 'TSC001')."
+
+        statement:
+          type: string
+          required: true
+          constraints:
+            - non_empty
+            - "Must be evaluable to pass/fail."
+            - "No subjective language (avoid 'appropriate', 'reasonable', 'good')."
+          description: "Binary-testable criterion statement."
+
+        outcome_ref:
+          type: string
+          required: true
+          pattern: '^OC\d+$'
+          constraints:
+            - "Must match an outcomes[].id in target-state.yml."
+          description: "References an outcome ID in target-state.yml."
+
+        category:
+          type: string
+          required: true
+          constraints: [non_empty]
+          description: "Freeform grouping label (e.g., 'governance', 'scaffolding')."
+
+        measurability:
+          type: object
+          required: true
+          description: "How the criterion is measured."
+          fields:
+            method:
+              type: enum
+              required: true
+              values: [file_exists, content_check, automated_test, manual_review]
+              description: >
+                file_exists: criterion satisfied by file existence at a path.
+                content_check: requires inspection of file contents.
+                automated_test: verified by running a command with pass/fail exit code.
+                manual_review: requires human or agent judgment (minimize use).
+
+            details:
+              type: string
+              required: true
+              constraints: [non_empty]
+              description: "Specifics of the evaluation procedure."
+
+        priority:
+          type: enum
+          required: true
+          values: [must_have, should_have, nice_to_have]
+          description: "Priority -- inherited or refined from the outcome."
+
+        status:
+          type: enum
+          required: true
+          values: [pending, passed, failed, deferred]
+          constraints:
+            - "Initial value is 'pending'."
+          description: "Current evaluation status of the criterion."

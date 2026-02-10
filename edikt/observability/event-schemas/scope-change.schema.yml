@@ -1,0 +1,90 @@
+# Scope Change Event Schema
+#
+# Emitted when a scope change is proposed, approved, rejected, or deferred.
+# Records the change details, affected artifacts, and resolution.
+#
+# Reference: Doc 9 (Observability Spec) section 5.4
+# Location:  edikt/observability/event-schemas/scope-change.schema.yml
+
+schema_version: "1.0.0"
+event_type: scope_change
+
+purpose: >
+  Records lifecycle transitions of scope change requests. A scope_change event
+  is emitted each time a scope change moves through its lifecycle — from
+  proposal through approval, rejection, or deferral. The event captures the
+  change summary, the artifacts and work items affected, and any resolution
+  notes.
+
+log_file: "events/directive-<run-id>.jsonl"
+
+# ---------------------------------------------------------------------------
+# Common Envelope Fields (Doc 9 section 4.2)
+# ---------------------------------------------------------------------------
+# event_type, event_id, timestamp, run_id, mode, phase, command,
+# work_item_id, severity, emitted_by, payload
+
+# ---------------------------------------------------------------------------
+# Payload Fields
+# ---------------------------------------------------------------------------
+payload_fields:
+
+  change_id:
+    type: string
+    required: true
+    pattern: '^SC\d{3,}$'
+    description: >
+      Unique identifier for the scope change record. Matches the id field
+      in scope-changes.yml.
+
+  action:
+    type: enum
+    required: true
+    values: [proposed, approved, rejected, deferred]
+    description: >
+      The lifecycle action recorded by this event. A scope change typically
+      progresses from proposed to approved/rejected/deferred.
+
+  source:
+    type: string
+    required: true
+    description: >
+      Who or what originated the scope change request. Examples:
+      "human_stakeholder", "council:architecture-council", "builder".
+
+  summary:
+    type: string
+    required: true
+    description: >
+      Brief human-readable description of the scope change.
+
+  affected_tsc_ids:
+    type: array
+    items: string
+    required: true
+    constraints:
+      - "Each must match '^TSC\\d{3,}$'."
+      - "May be empty [] if the change does not affect TSC criteria directly."
+    description: "TSC criterion IDs affected by this scope change."
+
+  affected_work_item_ids:
+    type: array
+    items: string
+    required: true
+    constraints:
+      - "Each must match '^(E|S|T|ST)\\d{3,}$'."
+      - "May be empty [] if no work items are affected."
+    description: "Beads entity IDs whose scope is impacted."
+
+  resolution_notes:
+    type: string_or_null
+    required: false
+    description: >
+      Optional notes explaining the resolution. Typically populated when
+      action is approved, rejected, or deferred to document the rationale.
+
+# ---------------------------------------------------------------------------
+# Example (JSONL record)
+# ---------------------------------------------------------------------------
+example: |
+  {"event_type":"scope_change","event_id":"d4e5f6a7-b8c9-0123-defa-456789012345","timestamp":"2025-03-15T13:00:00Z","run_id":"2025-03-15-bootstrap-edikt","mode":"full","phase":"plan","command":"edikt:tsc","work_item_id":null,"severity":"info","emitted_by":"orchestrator","payload":{"change_id":"SC001","action":"approved","source":"human_stakeholder","summary":"Add CLI help output requirement for all EDIKT commands.","affected_tsc_ids":["TSC005","TSC013"],"affected_work_item_ids":["T003"],"resolution_notes":"Stakeholder approved — adds TSC013 and refines TSC005 to include --help flag coverage."}}

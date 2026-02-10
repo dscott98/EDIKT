@@ -1,0 +1,28 @@
+# Target State Criteria (TSC) Template
+# Copy this file to runs/<run-id>/tsc.yml and populate all fields.
+# Schema: edikt/directive/schemas/tsc.schema.yml
+# Reference: Doc 5 (Artifact Schema Catalog) §4
+
+# --- Common Metadata (§2) ---
+schema_version: "1.0.0"
+artifact_type: tsc
+run_id: "<run-id>"
+revision: 1
+created_at: "<ISO-8601-timestamp>"
+updated_at: "<ISO-8601-timestamp>"
+created_by: orchestrator
+updated_by: orchestrator
+
+# --- TSC Fields (§4) ---
+source_target_state_revision: 1  # Revision of target-state.yml this TSC derives from
+
+criteria:
+  - id: "TSC001"
+    statement: "<binary-testable criterion statement -- must evaluate to pass or fail>"
+    outcome_ref: "OC1"           # References an outcome ID in target-state.yml
+    category: "<grouping label>"
+    measurability:
+      method: content_check      # file_exists | content_check | automated_test | manual_review
+      details: "<specifics of how to evaluate>"
+    priority: must_have           # must_have | should_have | nice_to_have
+    status: pending               # pending | passed | failed | deferred

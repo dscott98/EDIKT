@@ -1,0 +1,56 @@
+id: "quick-check"
+display_name: "Quick Check"
+purpose: >
+  Fast, single-round sanity check. Each persona provides a brief assessment
+  of whether the proposal is sound, with a go/no-go signal. No extended
+  debate. Used when the Orchestrator needs confirmation, not deep analysis.
+complexity: "low"
+estimated_rounds: 1
+max_rounds: 1
+
+input_requirements:
+  required:
+    - "proposal: A clear statement of what is being proposed or decided."
+    - "context: Sufficient background for personas to evaluate (1-3 paragraphs)."
+  optional:
+    - "constraints: Known constraints or non-negotiables."
+    - "specific_concerns: Areas the Orchestrator wants personas to specifically address."
+
+output_schema:
+  verdict_required: true
+  confidence_required: true
+  dissent_log_required: true
+  tsc_recommendations_allowed: false
+
+rounds:
+  - round_number: 1
+    name: "Assessment"
+    duration: "5-10 minutes"
+    instructions: >
+      Each persona independently evaluates the proposal through their lens.
+      Each provides:
+      1. Signal: go / no-go / conditional
+      2. Rationale: 1-3 sentences explaining the signal
+      3. Concern (if any): One key risk or issue from their perspective
+    interaction_model: "parallel"
+
+participant_roles:
+  - role: "moderator"
+    description: >
+      Facilitates the quick check, aggregates signals from council members,
+      and produces the final verdict. Resolves any ambiguity in conditional
+      signals.
+    count: 1
+  - role: "council_members"
+    description: >
+      Each council member independently evaluates the proposal through their
+      persona lens, providing a go/no-go/conditional signal with rationale.
+    count: "2-5"
+
+completion_criteria: >
+  All personas have provided their signal. The moderator (or first-listed
+  persona) aggregates signals into a verdict. Majority rules for go/no-go.
+  Any no-go triggers detailed rationale capture in the dissent log.
+
+created_at: "2025-06-15T10:00:00Z"
+updated_at: "2025-06-15T10:00:00Z"

@@ -1,0 +1,161 @@
+id: "risk-assessment"
+display_name: "Risk Assessment"
+purpose: >
+  Structured threat identification and analysis. Personas identify risks from
+  their perspective, rate impact and likelihood, propose mitigations, and
+  produce a prioritized risk register.
+complexity: "medium"
+estimated_rounds: 2
+max_rounds: 3
+
+input_requirements:
+  required:
+    - "subject: What is being assessed for risk (a plan, design, decision, or initiative)."
+    - "context: Full background including scope, timeline, dependencies, and known constraints."
+    - "risk_categories: Categories to consider (e.g., technical, schedule, scope, external, operational)."
+  optional:
+    - "known_risks: Pre-identified risks from the Target State or prior deliberations."
+    - "risk_appetite: The stakeholder's tolerance for risk (conservative / moderate / aggressive)."
+
+output_schema:
+  verdict_required: true
+  confidence_required: true
+  dissent_log_required: true
+  tsc_recommendations_allowed: true
+
+rounds:
+  - round_number: 1
+    name: "Risk Identification"
+    instructions: >
+      Each persona identifies risks from their perspective. For each risk:
+      1. Risk ID (assigned sequentially per persona, e.g., "R-sec-1")
+      2. Description: What could go wrong
+      3. Category: Which risk category it falls under
+      4. Impact: high / medium / low -- with rationale
+      5. Likelihood: high / medium / low -- with rationale
+      6. Proposed mitigation (or "accept" if no mitigation is warranted)
+      Personas should focus on their lens -- a security persona identifies
+      security risks, a schedule persona identifies timeline risks, etc.
+    interaction_model: "parallel"
+
+  - round_number: 2
+    name: "Consolidation and Prioritization"
+    instructions: >
+      The moderator consolidates risks, merging duplicates and resolving
+      conflicting assessments. Personas review the consolidated list and:
+      1. Validate or challenge impact/likelihood ratings from other personas
+      2. Identify compound risks (risk A makes risk B more likely)
+      3. Rate the overall risk posture: acceptable / manageable / concerning / unacceptable
+      The moderator produces the final prioritized risk register sorted by
+      risk score (impact x likelihood).
+    interaction_model: "sequential"
+
+completion_criteria: >
+  Round 2 consolidation is complete and the risk register is finalized.
+  If the overall risk posture is "concerning" or "unacceptable" and personas
+  disagree on critical risk ratings, a Round 3 focused discussion resolves
+  the highest-priority disagreements.
+
+risk_identification:
+  description: >
+    Protocol for how risks are identified and documented during the assessment.
+    Each persona identifies risks through their expertise lens using a
+    standardized format.
+  required_fields:
+    - name: "id"
+      type: "string"
+      description: "Unique risk identifier, sequentially assigned per persona (e.g., 'R-sec-1', 'R-ops-2')."
+    - name: "description"
+      type: "string"
+      description: "Clear statement of what could go wrong and the potential consequence."
+    - name: "category"
+      type: "string"
+      description: "Risk category from the provided risk_categories list (e.g., technical, schedule, scope)."
+    - name: "impact"
+      type: "string"
+      description: "Severity if the risk materializes: high, medium, or low — with rationale."
+    - name: "likelihood"
+      type: "string"
+      description: "Probability of occurrence: high, medium, or low — with rationale."
+    - name: "mitigation"
+      type: "string"
+      description: "Proposed mitigation strategy, or 'accept' if no mitigation is warranted."
+
+impact_likelihood_scoring:
+  description: >
+    Defines the scoring scales and risk matrix used to evaluate and
+    prioritize identified risks.
+  impact_scale:
+    high:
+      score: 3
+      definition: >
+        Severe consequence. Could cause project failure, major financial loss,
+        security breach, or significant schedule overrun (>30% of timeline).
+    medium:
+      score: 2
+      definition: >
+        Moderate consequence. Degrades quality, causes noticeable delays
+        (10-30% of timeline), or requires significant rework.
+    low:
+      score: 1
+      definition: >
+        Minor consequence. Small delays (<10% of timeline), cosmetic issues,
+        or easily absorbed additional effort.
+  likelihood_scale:
+    high:
+      score: 3
+      definition: >
+        Likely to occur (>60% probability). Known precedent or current
+        indicators suggest this risk is probable.
+    medium:
+      score: 2
+      definition: >
+        Possible (20-60% probability). Could occur under certain conditions
+        but is not certain.
+    low:
+      score: 1
+      definition: >
+        Unlikely (<20% probability). Would require unusual circumstances
+        or multiple failures to materialize.
+  risk_score_calculation: >
+    Risk score = impact_score x likelihood_score. Range: 1 (low-low) to 9
+    (high-high). Scores 6-9 are critical, 3-4 are moderate, 1-2 are low.
+  risk_matrix:
+    critical: "score >= 6 (high-high, high-medium, medium-high)"
+    moderate: "score 3-4 (medium-medium, high-low, low-high)"
+    low: "score 1-2 (low-low, low-medium, medium-low)"
+
+mitigation_strategies:
+  description: >
+    Framework for structuring risk mitigations. Each identified risk should
+    have a mitigation strategy that falls into one of the defined types.
+  strategy_types:
+    - type: "avoid"
+      description: >
+        Eliminate the risk entirely by changing the plan, design, or approach
+        so the risk condition cannot occur.
+    - type: "mitigate"
+      description: >
+        Reduce the impact or likelihood of the risk through specific actions,
+        controls, or design changes.
+    - type: "transfer"
+      description: >
+        Shift the risk to a third party (e.g., insurance, outsourcing,
+        contractual allocation).
+    - type: "accept"
+      description: >
+        Acknowledge the risk and choose not to take action. Appropriate when
+        the cost of mitigation exceeds the expected impact, or the risk is
+        within the stated risk appetite.
+  required_fields:
+    - name: "strategy_type"
+      description: "One of: avoid, mitigate, transfer, accept."
+    - name: "description"
+      description: "Specific actions to implement the chosen strategy."
+    - name: "owner"
+      description: "Who is responsible for executing the mitigation (role or persona)."
+    - name: "residual_risk"
+      description: "Expected risk level after mitigation is applied (high/medium/low or eliminated)."
+
+created_at: "2025-06-15T10:00:00Z"
+updated_at: "2025-06-15T10:00:00Z"

@@ -1,0 +1,40 @@
+# Scope Changes Template
+# Copy this file to runs/<run-id>/scope-changes.yml and populate metadata.
+# Schema: edikt/directive/schemas/scope-changes.schema.yml
+# Reference: Doc 5 (Artifact Schema Catalog) §6
+#
+# The changes list starts empty. Append a new record each time a scope change
+# is approved. Increment the artifact revision with each appended change.
+
+# --- Common Metadata (§2) ---
+schema_version: "1.0.0"
+artifact_type: scope_changes
+run_id: "<run-id>"
+revision: 1
+created_at: "<ISO-8601-timestamp>"
+updated_at: "<ISO-8601-timestamp>"
+created_by: orchestrator
+updated_by: orchestrator
+
+# --- Scope Changes Fields (§6) ---
+changes: []
+# When adding a change, use this structure:
+#
+#   - id: "SC001"
+#     timestamp: "<ISO-8601-timestamp>"
+#     requested_by: "<role or identifier>"
+#     approved_by: "<role or identifier, typically human_stakeholder>"
+#     change_type: add_criterion  # add_criterion | modify_criterion | remove_criterion | modify_target_state | modify_binding_standard
+#     rationale: "<why this change is needed>"
+#     affected_artifacts:
+#       - tsc                     # target_state | tsc | binding_standard
+#     before: "<description of the prior state>"
+#     after: "<description of the new state>"
+#     affected_tsc_ids:
+#       - "TSC001"
+#     affected_work_items:
+#       - "T001"
+#     resulting_artifact_revisions:
+#       target_state: null        # New revision number or null if unchanged
+#       tsc: null                 # New revision number or null if unchanged
+#       binding_standard: null    # New revision number or null if unchanged

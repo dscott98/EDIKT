@@ -1,0 +1,92 @@
+# Phase Transition Event Schema
+#
+# Emitted when the Directive Phase Model transitions from one phase to another.
+# Records the trigger, entry/exit criteria status, and any associated notes.
+#
+# Reference: Doc 9 (Observability Spec) section 5.1
+# Location:  edikt/observability/event-schemas/phase-transition.schema.yml
+
+schema_version: "1.0.0"
+event_type: phase_transition
+
+purpose: >
+  Records a phase boundary crossing in the Directive Phase Model. Emitted by the
+  Orchestrator whenever the active phase changes. The event captures the source
+  and destination phases, the trigger that caused the transition, and the status
+  of entry and exit criteria at the moment of crossing.
+
+log_file: "events/directive-<run-id>.jsonl"
+
+# ---------------------------------------------------------------------------
+# Common Envelope Fields (Doc 9 section 4.2)
+# ---------------------------------------------------------------------------
+# Every event record shares these envelope fields. They are documented here
+# for reference; the canonical definition lives in the trace taxonomy.
+#
+#   event_type       - string   - always "phase_transition" for this schema
+#   event_id         - string   - UUID v4, unique per event
+#   timestamp        - string   - ISO-8601 datetime of emission
+#   run_id           - string   - governed run identifier (YYYY-MM-DD-<slug>)
+#   mode             - enum     - ungoverned | light | full
+#   phase            - enum     - the NEW phase after transition (to_phase value)
+#   command          - enum     - the command that triggered the event (if any)
+#   work_item_id     - string|null - Beads entity ID, null for run-level events
+#   severity         - enum     - info | warn | error
+#   emitted_by       - string   - role that emitted the event (e.g., "orchestrator")
+#   payload          - object   - event-type-specific data (defined below)
+
+# ---------------------------------------------------------------------------
+# Payload Fields
+# ---------------------------------------------------------------------------
+payload_fields:
+
+  from_phase:
+    type: enum_or_null
+    required: true
+    values: [observe, think, plan, build, execute, verify, learn]
+    description: >
+      The phase being exited. Null on the first transition of a run (initial
+      entry into the Observe phase) where there is no predecessor.
+
+  to_phase:
+    type: enum
+    required: true
+    values: [observe, think, plan, build, execute, verify, learn]
+    description: >
+      The phase being entered. After emission the run context's active phase
+      is updated to this value.
+
+  trigger:
+    type: string
+    required: true
+    description: >
+      Human-readable description of what caused the transition. Examples:
+      "exit criteria met", "manual override", "council verdict: go".
+
+  entry_criteria_status:
+    type: object
+    required: true
+    description: >
+      Summary of the to_phase entry criteria at the moment of transition.
+      Keys are criterion identifiers; values are pass/fail/skipped.
+
+  exit_criteria_status:
+    type: object_or_null
+    required: true
+    description: >
+      Summary of the from_phase exit criteria at the moment of transition.
+      Null when from_phase is null (initial transition).
+
+  notes:
+    type: string_or_null
+    required: false
+    description: >
+      Optional free-text annotation providing additional context about the
+      transition (e.g., reason for override, council reference).
+
+# ---------------------------------------------------------------------------
+# Example (JSONL record)
+# ---------------------------------------------------------------------------
+# A single line in events/directive-<run-id>.jsonl:
+example: |
+  {"event_type":"phase_transition","event_id":"a1b2c3d4-e5f6-7890-abcd-ef1234567890","timestamp":"2025-03-15T10:30:00Z","run_id":"2025-03-15-bootstrap-edikt","mode":"full","phase":"think","command":"edikt:start","work_item_id":null,"severity":"info","emitted_by":"orchestrator","payload":{"from_phase":null,"to_phase":"think","trigger":"observe phase exit criteria met","entry_criteria_status":{"target_state_exists":"pass","tsc_exists":"pass"},"exit_criteria_status":null,"notes":"Initial run — automatic progression from observe to think."}}

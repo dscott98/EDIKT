@@ -1,0 +1,316 @@
+# Certification Schema
+# Defines field types, required/optional status, and validation constraints.
+# Reference: Doc 5 (Artifact Schema Catalog) §2 (common fields) + §7 (certification fields)
+# Template: edikt/directive/templates/certification.yml
+#
+# CERTIFICATION STATUS RULES:
+#   certified:                 All must_have passed. Zero failed of any priority.
+#   certified_with_exceptions: All must_have passed. Some should_have/nice_to_have
+#                              failed or deferred, each exception documented.
+#   not_certified:             One or more must_have are failed or deferred.
+
+artifact_type_value: certification
+
+# --- Common Metadata Fields (§2) ---
+common_fields:
+  schema_version:
+    type: string
+    required: true
+    pattern: '^\d+\.\d+\.\d+$'
+    description: "Semver version of this artifact's schema."
+
+  artifact_type:
+    type: enum
+    required: true
+    values: [certification]
+    description: "Must be 'certification' for this artifact."
+
+  run_id:
+    type: string
+    required: true
+    constraints:
+      - non_empty
+      - "Must match the run ID in governance/certifications/<run-id>/."
+    description: "The governed run this artifact belongs to."
+
+  revision:
+    type: integer
+    required: true
+    constraints:
+      - ">=1"
+      - "Increments by exactly 1 on each material update."
+    description: "Monotonically increasing revision number within the run."
+
+  created_at:
+    type: string
+    required: true
+    format: ISO-8601
+    description: "Timestamp of initial creation."
+
+  updated_at:
+    type: string
+    required: true
+    format: ISO-8601
+    description: "Timestamp of most recent revision."
+
+  created_by:
+    type: enum
+    required: true
+    values: [orchestrator, builder, verifier, council_member, human_stakeholder]
+    description: "Role that created the artifact."
+
+  updated_by:
+    type: enum
+    required: true
+    values: [orchestrator, builder, verifier, council_member, human_stakeholder]
+    description: "Role that made the most recent revision."
+
+# --- Certification Fields (§7) ---
+fields:
+  title:
+    type: string
+    required: true
+    constraints:
+      - non_empty
+      - "<=120 characters"
+    description: "Short title matching the run."
+
+  status:
+    type: enum
+    required: true
+    values: [certified, certified_with_exceptions, not_certified]
+    description: "Overall certification status."
+
+  certified_at:
+    type: string_or_null
+    required: true
+    format: ISO-8601
+    constraints:
+      - "Must be non-null if status is certified or certified_with_exceptions."
+      - "Must be null if status is not_certified."
+    description: "Timestamp of certification."
+
+  certified_by:
+    type: string
+    required: true
+    constraints: [non_empty]
+    description: "Role or identifier that issued the certification."
+
+  source_artifacts:
+    type: object
+    required: true
+    description: "References to the final revisions of all governance artifacts."
+    fields:
+      target_state:
+        type: object
+        required: true
+        fields:
+          path:
+            type: string
+            required: true
+            constraints:
+              - "Must be a valid file path within the repo."
+            description: "Path to the final target-state.yml."
+          final_revision:
+            type: integer
+            required: true
+            constraints:
+              - ">=1"
+              - "Must match the revision field in the referenced artifact."
+            description: "Final revision number of target-state.yml."
+
+      tsc:
+        type: object
+        required: true
+        fields:
+          path:
+            type: string
+            required: true
+            constraints:
+              - "Must be a valid file path within the repo."
+            description: "Path to the final tsc.yml."
+          final_revision:
+            type: integer
+            required: true
+            constraints:
+              - ">=1"
+              - "Must match the revision field in the referenced artifact."
+            description: "Final revision number of tsc.yml."
+
+      binding_standard:
+        type: object
+        required: true
+        fields:
+          path:
+            type: string
+            required: true
+            constraints:
+              - "Must be a valid file path within the repo."
+            description: "Path to the final binding-standard.yml."
+          final_revision:
+            type: integer
+            required: true
+            constraints:
+              - ">=1"
+              - "Must match the revision field in the referenced artifact."
+            description: "Final revision number of binding-standard.yml."
+
+      scope_changes:
+        type: object
+        required: true
+        fields:
+          path:
+            type: string
+            required: true
+            constraints:
+              - "Must be a valid file path within the repo."
+            description: "Path to the final scope-changes.yml."
+          final_revision:
+            type: integer
+            required: true
+            constraints:
+              - ">=1"
+              - "Must match the revision field in the referenced artifact."
+            description: "Final revision number of scope-changes.yml."
+
+  criteria_results:
+    type: array
+    required: true
+    constraints:
+      - "Must have one entry per TSC criterion."
+      - "Count must equal the TSC criteria array length."
+    description: "Final status of every TSC criterion."
+    items:
+      type: object
+      fields:
+        tsc_id:
+          type: string
+          required: true
+          pattern: '^TSC\d{3,}$'
+          constraints:
+            - "Must match a criteria[].id in tsc.yml."
+          description: "References a TSC criterion ID."
+
+        statement:
+          type: string
+          required: true
+          constraints:
+            - non_empty
+            - "Should match the criterion's statement in TSC."
+          description: "The criterion statement (copied for self-contained readability)."
+
+        priority:
+          type: enum
+          required: true
+          values: [must_have, should_have, nice_to_have]
+          description: "Priority of the criterion."
+
+        final_status:
+          type: enum
+          required: true
+          values: [passed, failed, deferred]
+          description: "Final evaluation result."
+
+        verification_event_refs:
+          type: array
+          items: string
+          required: true
+          constraints:
+            - "At least one entry for passed or failed."
+            - "May be empty for deferred."
+          description: "Pointers to verify_result events in events/ logs."
+
+        notes:
+          type: string_or_null
+          required: false
+          constraints:
+            - "Required if final_status is deferred (must explain why)."
+          description: "Any relevant notes (e.g., reason for deferral)."
+
+  summary:
+    type: object
+    required: true
+    description: "Aggregate counts for the certification."
+    fields:
+      total_criteria:
+        type: integer
+        required: true
+        constraints:
+          - "Must equal criteria_results array length."
+        description: "Total number of criteria."
+
+      passed:
+        type: integer
+        required: true
+        constraints:
+          - "Must equal count of criteria with final_status: passed."
+        description: "Number of criteria that passed."
+
+      failed:
+        type: integer
+        required: true
+        constraints:
+          - "Must equal count of criteria with final_status: failed."
+        description: "Number of criteria that failed."
+
+      deferred:
+        type: integer
+        required: true
+        constraints:
+          - "Must equal count of criteria with final_status: deferred."
+        description: "Number of criteria that were deferred."
+
+      must_have_passed:
+        type: integer
+        required: true
+        constraints:
+          - "Must equal count of criteria with priority must_have and status passed."
+        description: "Count of must_have criteria that passed."
+
+      must_have_total:
+        type: integer
+        required: true
+        constraints:
+          - "Must equal count of criteria with priority must_have."
+        description: "Total must_have criteria."
+
+  exceptions:
+    type: array
+    items: string
+    required: false
+    constraints:
+      - "Required and non-empty if status is certified_with_exceptions."
+      - "Each entry describes an accepted exception."
+    description: "List of exceptions accepted for certified_with_exceptions status."
+
+  sign_off:
+    type: array
+    required: true
+    constraints:
+      - "At least one entry."
+    description: "Sign-off records from approvers."
+    items:
+      type: object
+      fields:
+        role:
+          type: string
+          required: true
+          constraints: [non_empty]
+          description: "Role of the signer (e.g., 'orchestrator', 'human_stakeholder')."
+
+        timestamp:
+          type: string
+          required: true
+          format: ISO-8601
+          description: "When the sign-off was recorded."
+
+        verdict:
+          type: enum
+          required: true
+          values: [approved, rejected]
+          description: "The signer's verdict."
+
+        notes:
+          type: string_or_null
+          required: false
+          description: "Optional notes from the signer."

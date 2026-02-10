@@ -1,0 +1,144 @@
+# Council Verdict Event Schema
+#
+# Emitted when a council session concludes with a final verdict. Records
+# the decision, signal tally, dissent, and any conditions or TSC
+# recommendations.
+#
+# Reference: Doc 9 (Observability Spec) section 5.6
+# Location:  edikt/observability/event-schemas/council-verdict.schema.yml
+
+schema_version: "1.0.0"
+event_type: council_verdict
+
+purpose: >
+  Records the final verdict of a council deliberation session. Emitted once
+  per session after all rounds are complete. Captures the decision outcome,
+  the aggregated signal tally, any dissenting positions, conditions attached
+  to a conditional verdict, and recommendations for TSC changes.
+
+log_file: "events/council-<run-id>.jsonl"
+
+# ---------------------------------------------------------------------------
+# Common Envelope Fields (Doc 9 section 4.2)
+# ---------------------------------------------------------------------------
+# event_type, event_id, timestamp, run_id, mode, phase, command,
+# work_item_id, severity, emitted_by, payload
+
+# ---------------------------------------------------------------------------
+# Payload Fields
+# ---------------------------------------------------------------------------
+payload_fields:
+
+  session_id:
+    type: string
+    required: true
+    description: >
+      Unique identifier for the council session. Must match the session_id
+      used in the preceding council_round events.
+
+  council_name:
+    type: string
+    required: true
+    pattern: '^[a-z][a-z0-9-]*$'
+    description: >
+      Name of the council that issued the verdict.
+
+  workflow_id:
+    type: string
+    required: true
+    description: >
+      Identifier of the deliberation workflow used for this session.
+
+  verdict:
+    type: enum
+    required: true
+    values: [go, no_go, conditional, no_consensus]
+    description: >
+      The council's final decision. "go" approves progression, "no_go"
+      blocks it, "conditional" approves with requirements, "no_consensus"
+      indicates the council could not reach agreement.
+
+  verdict_rationale:
+    type: string
+    required: true
+    description: >
+      Human-readable summary of why the council reached this verdict.
+
+  total_rounds:
+    type: integer
+    required: true
+    constraints: [">=1"]
+    description: "Total number of deliberation rounds conducted."
+
+  signal_tally:
+    type: object
+    required: true
+    description: >
+      Aggregated count of final-round signals across all personas. Keys are
+      signal values (strong_support, support, neutral, concern,
+      strong_concern, block); values are integer counts.
+
+  dissent_record:
+    type: array_or_null
+    required: false
+    description: >
+      Records of personas who dissented from the verdict. Null or empty
+      when the verdict was unanimous. Each entry captures the persona name,
+      their final signal, and their dissent rationale.
+    items:
+      type: object
+      fields:
+        persona_name:
+          type: string
+          required: true
+          description: "Name of the dissenting persona."
+
+        final_signal:
+          type: string
+          required: true
+          description: "The persona's final signal (e.g., concern, block)."
+
+        dissent_rationale:
+          type: string
+          required: true
+          description: "Why this persona dissented from the verdict."
+
+  tsc_recommendations:
+    type: array_or_null
+    required: false
+    description: >
+      Recommendations for TSC changes arising from the deliberation. Null
+      when no TSC changes are recommended. Each entry references a criterion
+      and the recommended action.
+    items:
+      type: object
+      fields:
+        tsc_id:
+          type: string
+          required: true
+          pattern: '^TSC\d{3,}$'
+          description: "TSC criterion ID the recommendation targets."
+
+        action:
+          type: string
+          required: true
+          description: "Recommended action (e.g., add, modify, remove, defer)."
+
+        rationale:
+          type: string
+          required: true
+          description: "Why this TSC change is recommended."
+
+  conditions:
+    type: array_or_null
+    required: false
+    description: >
+      Conditions attached to a conditional verdict. Null when verdict is
+      not conditional. Each condition must be satisfied before the "go"
+      takes effect.
+
+# ---------------------------------------------------------------------------
+# Example (JSONL record)
+# ---------------------------------------------------------------------------
+example: |
+  {"event_type":"council_verdict","event_id":"f6a7b8c9-d0e1-2345-fabc-678901234567","timestamp":"2025-03-15T15:45:00Z","run_id":"2025-03-15-bootstrap-edikt","mode":"full","phase":"plan","command":"edikt:council","work_item_id":null,"severity":"info","emitted_by":"council_member","payload":{"session_id":"f6a7b8c9-d0e1-2345-fabc-678901234567","council_name":"architecture-council","workflow_id":"full_debate","verdict":"conditional","verdict_rationale":"Architecture is sound but schema validation error messages must be specified before build phase.","total_rounds":2,"signal_tally":{"strong_support":1,"support":1,"neutral":0,"concern":1,"strong_concern":0,"block":0},"dissent_record":[{"persona_name":"critic","final_signal":"concern","dissent_rationale":"Schema validation error messages remain underspecified; this could cause poor developer experience."}],"tsc_recommendations":[{"tsc_id":"TSC005","action":"modify","rationale":"Add explicit requirement for human-readable validation error messages."}],"conditions":["Define schema validation error message format before entering build phase."]}}

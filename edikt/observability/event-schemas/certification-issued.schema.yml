@@ -1,0 +1,117 @@
+# Certification Issued Event Schema
+#
+# Emitted when a certification artifact is produced at the end of a governed
+# run. Records the final criteria tally, exceptions, and sign-off records.
+#
+# Reference: Doc 9 (Observability Spec) section 5.8
+# Location:  edikt/observability/event-schemas/certification-issued.schema.yml
+
+schema_version: "1.0.0"
+event_type: certification_issued
+
+purpose: >
+  Records the issuance of a certification artifact at the conclusion of the
+  Verify phase. The event captures the final pass/fail/deferred tally across
+  all TSC criteria, any exceptions granted, the sign-off chain, and the
+  path to the certification artifact in the repository.
+
+log_file: "events/directive-<run-id>.jsonl"
+
+# ---------------------------------------------------------------------------
+# Common Envelope Fields (Doc 9 section 4.2)
+# ---------------------------------------------------------------------------
+# event_type, event_id, timestamp, run_id, mode, phase, command,
+# work_item_id, severity, emitted_by, payload
+
+# ---------------------------------------------------------------------------
+# Payload Fields
+# ---------------------------------------------------------------------------
+payload_fields:
+
+  certification_revision:
+    type: integer
+    required: true
+    constraints: [">=1"]
+    description: >
+      Revision number of the certification artifact. Typically 1 for the
+      initial certification; incremented if the certification is reissued
+      after remediation.
+
+  total_criteria:
+    type: integer
+    required: true
+    constraints: [">=1"]
+    description: >
+      Total number of TSC criteria evaluated. Must equal the sum of
+      passed_count + failed_count + deferred_count.
+
+  passed_count:
+    type: integer
+    required: true
+    constraints: [">=0"]
+    description: "Number of criteria with final status passed."
+
+  failed_count:
+    type: integer
+    required: true
+    constraints: [">=0"]
+    description: "Number of criteria with final status failed."
+
+  deferred_count:
+    type: integer
+    required: true
+    constraints: [">=0"]
+    description: "Number of criteria with final status deferred."
+
+  exceptions:
+    type: array
+    items: string
+    required: true
+    constraints:
+      - "May be empty [] when no exceptions were granted."
+      - "Non-empty when certification status is certified_with_exceptions."
+    description: >
+      List of accepted exceptions. Each entry is a human-readable description
+      of a criterion that was not fully satisfied but was explicitly accepted
+      by the sign-off chain.
+
+  sign_off:
+    type: array
+    required: true
+    constraints:
+      - "At least one entry."
+    description: "Ordered list of sign-off records from approvers."
+    items:
+      type: object
+      fields:
+        role:
+          type: string
+          required: true
+          description: >
+            Role of the signer (e.g., "orchestrator", "human_stakeholder",
+            "verifier").
+
+        verdict:
+          type: enum
+          required: true
+          values: [approved, rejected]
+          description: "The signer's verdict on the certification."
+
+        timestamp:
+          type: string
+          required: true
+          format: ISO-8601
+          description: "When the sign-off was recorded."
+
+  certification_path:
+    type: string
+    required: true
+    description: >
+      Repository-relative path to the certification artifact file
+      (e.g., "governance/certifications/2025-03-15-bootstrap-edikt/certification.yml").
+
+# ---------------------------------------------------------------------------
+# Example (JSONL record)
+# ---------------------------------------------------------------------------
+example: |
+  {"event_type":"certification_issued","event_id":"b8c9d0e1-f2a3-4567-bcde-890123456789","timestamp":"2025-03-15T18:00:00Z","run_id":"2025-03-15-bootstrap-edikt","mode":"full","phase":"verify","command":"edikt:certify","work_item_id":null,"severity":"info","emitted_by":"orchestrator","payload":{"certification_revision":1,"total_criteria":12,"passed_count":10,"failed_count":0,"deferred_count":2,"exceptions":["TSC011 deferred: nice_to_have — automated performance benchmarks not yet implemented.","TSC012 deferred: nice_to_have — plugin system documentation postponed to next iteration."],"sign_off":[{"role":"verifier","verdict":"approved","timestamp":"2025-03-15T17:45:00Z"},{"role":"orchestrator","verdict":"approved","timestamp":"2025-03-15T17:50:00Z"},{"role":"human_stakeholder","verdict":"approved","timestamp":"2025-03-15T18:00:00Z"}],"certification_path":"governance/certifications/2025-03-15-bootstrap-edikt/certification.yml"}}

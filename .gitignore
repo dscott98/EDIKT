@@ -1,0 +1,23 @@
+# Secrets and credentials — NEVER commit
+.env
+.env.*
+*.key
+*.pem
+
+# Langfuse / observability service tokens
+.langfuse-config.local
+
+# OS and editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Temporary working files
+tmp/
+*.tmp
+
+# IDE directories
+.vscode/
+.idea/

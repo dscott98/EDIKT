@@ -1,0 +1,106 @@
+# Verify Result Event Schema
+#
+# Emitted for each individual criterion verification during the Verify phase.
+# Records the pass/fail result, evidence, and remediation details.
+#
+# Reference: Doc 9 (Observability Spec) section 5.7
+# Location:  edikt/observability/event-schemas/verify-result.schema.yml
+
+schema_version: "1.0.0"
+event_type: verify_result
+
+purpose: >
+  Records the outcome of verifying a single TSC criterion against the Binding
+  Standard. Emitted by the Verifier role for each criterion evaluated. The
+  event captures the pass/fail result, the evidence collected, any remediation
+  instructions for failures, and whether this is a re-verification after a
+  prior failure.
+
+log_file: "events/verify-<run-id>.jsonl"
+
+# ---------------------------------------------------------------------------
+# Common Envelope Fields (Doc 9 section 4.2)
+# ---------------------------------------------------------------------------
+# event_type, event_id, timestamp, run_id, mode, phase, command,
+# work_item_id, severity, emitted_by, payload
+
+# ---------------------------------------------------------------------------
+# Payload Fields
+# ---------------------------------------------------------------------------
+payload_fields:
+
+  criterion_id:
+    type: string
+    required: true
+    pattern: '^TSC\d{3,}$'
+    description: >
+      The TSC criterion ID being verified. Must match a criteria[].id in
+      tsc.yml.
+
+  criterion_text:
+    type: string
+    required: true
+    description: >
+      The full statement text of the criterion being verified. Copied from
+      tsc.yml for self-contained readability of the event log.
+
+  result:
+    type: enum
+    required: true
+    values: [pass, fail]
+    description: >
+      The verification outcome. "pass" means the criterion is satisfied;
+      "fail" means it is not.
+
+  evidence:
+    type: string
+    required: true
+    description: >
+      The concrete evidence collected during verification. For file_exists
+      checks this is the file path and existence status. For content_check
+      this is a summary of the inspected content. For automated_test this
+      is the command output or exit code.
+
+  remediation_instruction:
+    type: string_or_null
+    required: false
+    description: >
+      Actionable instruction for the Builder to fix a failing criterion.
+      Null when result is "pass". Required when result is "fail".
+
+  verifier_role:
+    type: string
+    required: true
+    description: >
+      The role that performed the verification (e.g., "verifier",
+      "orchestrator"). Identifies the agent responsible for the evaluation.
+
+  is_remediation_reverify:
+    type: boolean
+    required: true
+    description: >
+      True if this verification was triggered by a remediation cycle (i.e.,
+      the criterion previously failed and the Builder attempted a fix).
+      False for first-pass verifications.
+
+  previous_failure_count:
+    type: integer_or_null
+    required: false
+    description: >
+      Number of prior failures for this criterion in the current run. Null
+      on first-pass verification (when is_remediation_reverify is false).
+      Incremented on each failure.
+
+  binding_standard_ref:
+    type: string_or_null
+    required: false
+    description: >
+      Reference to the verification group in the Binding Standard that
+      governs this criterion (e.g., "VG001"). Null if verification was
+      performed outside the Binding Standard context.
+
+# ---------------------------------------------------------------------------
+# Example (JSONL record)
+# ---------------------------------------------------------------------------
+example: |
+  {"event_type":"verify_result","event_id":"a7b8c9d0-e1f2-3456-abcd-789012345678","timestamp":"2025-03-15T17:00:00Z","run_id":"2025-03-15-bootstrap-edikt","mode":"full","phase":"verify","command":"edikt:verify","work_item_id":"T003","severity":"info","emitted_by":"verifier","payload":{"criterion_id":"TSC001","criterion_text":"The file edikt/observability/trace-taxonomy.yml exists and is valid YAML.","result":"pass","evidence":"File exists at edikt/observability/trace-taxonomy.yml. YAML parsed successfully with no errors. Contains required fields: schema_version, artifact_type, tags.","remediation_instruction":null,"verifier_role":"verifier","is_remediation_reverify":false,"previous_failure_count":null,"binding_standard_ref":"VG001"}}

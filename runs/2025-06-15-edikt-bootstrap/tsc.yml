@@ -1,0 +1,212 @@
+schema_version: "1.0.0"
+artifact_type: tsc
+run_id: "2025-06-15-edikt-bootstrap"
+revision: 2
+created_at: "2025-06-15T10:30:00Z"
+updated_at: "2026-02-09T13:05:00Z"
+created_by: orchestrator
+updated_by: orchestrator
+
+source_target_state_revision: 1
+
+criteria:
+  - id: "TSC001"
+    statement: "The complete canonical directory tree from Doc 1 §2 exists, matching all directories listed in §6.1 'Created at Init'."
+    outcome_ref: "OC1"
+    category: "scaffold"
+    measurability:
+      method: file_exists
+      details: "List all directories and diff against Doc 1 §2 canonical tree. Every listed directory must exist."
+    priority: must_have
+    status: passed
+    verification_refs:
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T001"
+
+  - id: "TSC002"
+    statement: "governance/standards/dor.md exists and contains conditions R1–R6 as individually numbered binary-testable conditions, plus R7–R9 for governed mode, plus readiness objection protocol."
+    outcome_ref: "OC1"
+    category: "governance"
+    measurability:
+      method: content_check
+      details: "Open dor.md. Verify R1–R9 present, numbered, binary-testable. Verify objection protocol section."
+    priority: must_have
+    status: passed
+    verification_refs:
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T004"
+
+  - id: "TSC003"
+    statement: "governance/standards/dod.md exists and contains conditions D1–D7 as individually numbered binary-testable conditions with separation of duties enforcement."
+    outcome_ref: "OC1"
+    category: "governance"
+    measurability:
+      method: content_check
+      details: "Open dod.md. Verify D1–D7 present, binary-testable. Verify D5 enforces separation of duties."
+    priority: must_have
+    status: passed
+    verification_refs:
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T005"
+
+  - id: "TSC004"
+    statement: "governance/standards/verifier-rubric.md exists and defines verification execution steps, evidence recording, pass/fail rules, remediation protocol, and loop-breaking threshold."
+    outcome_ref: "OC1"
+    category: "governance"
+    measurability:
+      method: content_check
+      details: "Open verifier-rubric.md. Confirm sections for each verification step per Doc 3 §4.2."
+    priority: must_have
+    status: passed
+    verification_refs:
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T006"
+
+  - id: "TSC005"
+    statement: "AGENTS.md exists at repo root defining all 5 roles (Orchestrator, Builder, Verifier, Council Member, Human Stakeholder) with responsibilities, permissions, constraints, handoff protocol, escalation rules, and conflict resolution."
+    outcome_ref: "OC1"
+    category: "agents"
+    measurability:
+      method: content_check
+      details: "Open AGENTS.md. Verify all 5 roles with required subsections. Verify handoff, escalation, conflict sections."
+    priority: must_have
+    status: passed
+    verification_refs:
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T007"
+
+  - id: "TSC006"
+    statement: "All 5 governance artifact templates exist in edikt/directive/templates/ (target-state.yml, tsc.yml, binding-standard.yml, scope-changes.yml, certification.yml) with all fields from Doc 5."
+    outcome_ref: "OC3"
+    category: "artifacts"
+    measurability:
+      method: content_check
+      details: "Parse each template YAML. Confirm every field from the corresponding Doc 5 section is present."
+    priority: must_have
+    status: passed
+    verification_refs:
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T008"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T009"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T010"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T011"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T012"
+
+  - id: "TSC007"
+    statement: "All 5 governance artifact validation schemas exist in edikt/directive/schemas/ with type definitions and required/optional designations for every field."
+    outcome_ref: "OC3"
+    category: "artifacts"
+    measurability:
+      method: content_check
+      details: "Parse each schema YAML. Verify field-level type and required/optional definitions."
+    priority: must_have
+    status: passed
+    verification_refs:
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T008"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T009"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T010"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T011"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T012"
+
+  - id: "TSC008"
+    statement: "edikt/directive/phase-model.md defines all 7 phases (Observe, Think, Plan, Build, Execute, Verify, Learn) with entry/exit criteria, responsible roles, artifacts, and phase-artifact matrix."
+    outcome_ref: "OC1"
+    category: "directive"
+    measurability:
+      method: content_check
+      details: "Open phase-model.md. Verify all 7 phases with subsections for criteria, roles, artifacts, matrix."
+    priority: must_have
+    status: passed
+    verification_refs:
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T013"
+
+  - id: "TSC009"
+    statement: "Council module definitions exist: council schema in edikt/deliberation/councils/README.md, persona schema, routing table in edikt/deliberation/workflows/routing-table.yml, and all 5 workflow definitions."
+    outcome_ref: "OC1"
+    category: "deliberation"
+    measurability:
+      method: content_check
+      details: "Verify council/persona schemas, routing table with ≥5 entries, 5 workflow YAML files parse correctly."
+    priority: must_have
+    status: passed
+    verification_refs:
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T014"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T015"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T016"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T017"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T018"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T019"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T020"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T021"
+
+  - id: "TSC010"
+    statement: "Beads schema is defined in edikt/memory/beads-schema.md with all 4 entity types, lifecycle states, parent-child invariants, and DoR/DoD cross-reference. Compaction protocol exists. All 4 entity templates exist in .beads/templates/."
+    outcome_ref: "OC4"
+    category: "memory"
+    measurability:
+      method: content_check
+      details: "Verify beads-schema.md covers all Doc 4 sections. Verify compaction-protocol.md exists. Verify 4 templates."
+    priority: must_have
+    status: passed
+    verification_refs:
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T022"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T023"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T024"
+
+  - id: "TSC011"
+    statement: "Observability definitions exist: trace-taxonomy.yml with ≥5 tags, all 7 event schemas in edikt/observability/event-schemas/, and redaction-policy.md."
+    outcome_ref: "OC1"
+    category: "observability"
+    measurability:
+      method: content_check
+      details: "Verify taxonomy YAML, 7 schema files, and redaction policy document."
+    priority: must_have
+    status: passed
+    verification_refs:
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T025"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T026"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T027"
+
+  - id: "TSC012"
+    statement: "All 8 edikt:* command specs exist in commands/ with all required sections: intent, parameters, preconditions, produced artifacts, postconditions, failure modes, stop conditions, idempotency."
+    outcome_ref: "OC1"
+    category: "commands"
+    measurability:
+      method: content_check
+      details: "Verify 8 command spec files each contain all 8 required sections."
+    priority: must_have
+    status: passed
+    verification_refs:
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T028"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T029"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T030"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T031"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T032"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T033"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T034"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T035"
+
+  - id: "TSC013"
+    statement: "All 5 golden path runbooks exist in runbooks/ with numbered steps, checkpoint markers, and document references."
+    outcome_ref: "OC5"
+    category: "validation"
+    measurability:
+      method: content_check
+      details: "Verify 5 runbook files with step numbering, checkpoints, and cross-references."
+    priority: should_have
+    status: passed
+    verification_refs:
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T036"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T037"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T038"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T039"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T040"
+
+  - id: "TSC014"
+    statement: "End-to-end validation runs confirm all runbooks produce expected artifacts at expected paths without requiring improvisation."
+    outcome_ref: "OC5"
+    category: "validation"
+    measurability:
+      method: manual_review
+      details: "Execute key runbooks. At each checkpoint, verify conditions hold and artifacts exist."
+    priority: should_have
+    status: passed
+    verification_refs:
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T041"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T042"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T043"
+      - "events/verify-2025-06-15-edikt-bootstrap.jsonl#T044"

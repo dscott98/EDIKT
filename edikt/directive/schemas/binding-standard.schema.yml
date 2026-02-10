@@ -1,0 +1,196 @@
+# Binding Standard Schema
+# Defines field types, required/optional status, and validation constraints.
+# Reference: Doc 5 (Artifact Schema Catalog) §2 (common fields) + §5 (binding standard fields)
+# Template: edikt/directive/templates/binding-standard.yml
+#
+# CONSISTENCY CONSTRAINT: Every criterion in tsc.yml with status "pending" or
+# "failed" must appear in at least one verification group. No TSC criterion may
+# be unrepresented in the Binding Standard unless its status is "deferred".
+
+artifact_type_value: binding_standard
+
+# --- Common Metadata Fields (§2) ---
+common_fields:
+  schema_version:
+    type: string
+    required: true
+    pattern: '^\d+\.\d+\.\d+$'
+    description: "Semver version of this artifact's schema."
+
+  artifact_type:
+    type: enum
+    required: true
+    values: [binding_standard]
+    description: "Must be 'binding_standard' for this artifact."
+
+  run_id:
+    type: string
+    required: true
+    constraints:
+      - non_empty
+      - "Must match the parent directory name in runs/<run-id>/."
+    description: "The governed run this artifact belongs to."
+
+  revision:
+    type: integer
+    required: true
+    constraints:
+      - ">=1"
+      - "Increments by exactly 1 on each material update."
+    description: "Monotonically increasing revision number within the run."
+
+  created_at:
+    type: string
+    required: true
+    format: ISO-8601
+    description: "Timestamp of initial creation."
+
+  updated_at:
+    type: string
+    required: true
+    format: ISO-8601
+    description: "Timestamp of most recent revision."
+
+  created_by:
+    type: enum
+    required: true
+    values: [orchestrator, builder, verifier, council_member, human_stakeholder]
+    description: "Role that created the artifact."
+
+  updated_by:
+    type: enum
+    required: true
+    values: [orchestrator, builder, verifier, council_member, human_stakeholder]
+    description: "Role that made the most recent revision."
+
+# --- Binding Standard Fields (§5) ---
+fields:
+  source_tsc_revision:
+    type: integer
+    required: true
+    constraints:
+      - ">=1"
+      - "Must reference an existing revision of tsc.yml."
+    description: "Revision of tsc.yml this Binding Standard derives from."
+
+  verification_groups:
+    type: array
+    required: true
+    constraints:
+      - "At least one entry."
+      - >
+        CONSISTENCY: Every non-deferred TSC criterion (status pending or failed)
+        must appear as a tsc_ref in at least one verification group.
+    items:
+      type: object
+      fields:
+        id:
+          type: string
+          required: true
+          pattern: '^VG\d{3,}$'
+          constraints:
+            - "Unique within the artifact."
+          description: "Group ID (e.g., 'VG001')."
+
+        title:
+          type: string
+          required: true
+          constraints: [non_empty]
+          description: "Descriptive title for the verification group."
+
+        description:
+          type: string
+          required: true
+          constraints: [non_empty]
+          description: "What this group covers."
+
+        applicable_work_items:
+          type: array
+          items: string
+          required: true
+          constraints:
+            - "Each must be a valid Beads entity ID."
+            - "May be empty [] if the group applies at the run level."
+          description: "Beads entity IDs this group applies to."
+
+        criteria:
+          type: array
+          required: true
+          constraints:
+            - "At least one entry per group."
+          items:
+            type: object
+            fields:
+              tsc_ref:
+                type: string
+                required: true
+                pattern: '^TSC\d{3,}$'
+                constraints:
+                  - "Must match a criteria[].id in tsc.yml."
+                description: "References a TSC criterion ID."
+
+              verification_method:
+                type: enum
+                required: true
+                values: [file_exists, content_check, automated_test, manual_review]
+                description: "How this criterion will be verified."
+
+              verification_steps:
+                type: array
+                items: string
+                required: true
+                constraints:
+                  - "At least one step."
+                  - "Each step is a concrete, executable instruction."
+                description: "Ordered list of exact steps the Verifier executes."
+
+              pass_condition:
+                type: string
+                required: true
+                constraints: [non_empty]
+                description: "Objectively observable state that constitutes a pass."
+
+              fail_condition:
+                type: string
+                required: true
+                constraints: [non_empty]
+                description: "Objectively observable state that constitutes a fail."
+
+              evidence_required:
+                type: string
+                required: true
+                constraints: [non_empty]
+                description: "What the Verifier must capture and log as evidence."
+
+  summary:
+    type: object
+    required: true
+    description: "Aggregate counts of criteria by priority."
+    fields:
+      total_criteria:
+        type: integer
+        required: true
+        constraints:
+          - "Must equal the count of all criteria entries across all groups."
+        description: "Total number of criteria in this Binding Standard."
+
+      must_have_count:
+        type: integer
+        required: true
+        constraints:
+          - "Must equal count of criteria whose TSC source has priority must_have."
+        description: "Count of must_have criteria."
+
+      should_have_count:
+        type: integer
+        required: true
+        constraints:
+          - "Must equal count of criteria whose TSC source has priority should_have."
+        description: "Count of should_have criteria."
+
+      nice_to_have_count:
+        type: integer
+        required: true
+        constraints:
+          - "Must equal count of criteria whose TSC source has priority nice_to_have."
+        description: "Count of nice_to_have criteria."

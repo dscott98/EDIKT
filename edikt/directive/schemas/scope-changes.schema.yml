@@ -1,0 +1,175 @@
+# Scope Changes Schema
+# Defines field types, required/optional status, and validation constraints.
+# Reference: Doc 5 (Artifact Schema Catalog) §2 (common fields) + §6 (scope changes fields)
+# Template: edikt/directive/templates/scope-changes.yml
+
+artifact_type_value: scope_changes
+
+# --- Common Metadata Fields (§2) ---
+common_fields:
+  schema_version:
+    type: string
+    required: true
+    pattern: '^\d+\.\d+\.\d+$'
+    description: "Semver version of this artifact's schema."
+
+  artifact_type:
+    type: enum
+    required: true
+    values: [scope_changes]
+    description: "Must be 'scope_changes' for this artifact."
+
+  run_id:
+    type: string
+    required: true
+    constraints:
+      - non_empty
+      - "Must match the parent directory name in runs/<run-id>/."
+    description: "The governed run this artifact belongs to."
+
+  revision:
+    type: integer
+    required: true
+    constraints:
+      - ">=1"
+      - "Increments by exactly 1 on each material update."
+      - "Increments each time a new change record is appended."
+    description: "Monotonically increasing revision number within the run."
+
+  created_at:
+    type: string
+    required: true
+    format: ISO-8601
+    description: "Timestamp of initial creation."
+
+  updated_at:
+    type: string
+    required: true
+    format: ISO-8601
+    description: "Timestamp of most recent revision."
+
+  created_by:
+    type: enum
+    required: true
+    values: [orchestrator, builder, verifier, council_member, human_stakeholder]
+    description: "Role that created the artifact."
+
+  updated_by:
+    type: enum
+    required: true
+    values: [orchestrator, builder, verifier, council_member, human_stakeholder]
+    description: "Role that made the most recent revision."
+
+# --- Scope Changes Fields (§6) ---
+fields:
+  changes:
+    type: array
+    required: true
+    constraints:
+      - "May be empty [] (no changes have occurred)."
+    description: "List of scope change records."
+    items:
+      type: object
+      fields:
+        id:
+          type: string
+          required: true
+          pattern: '^SC\d{3,}$'
+          constraints:
+            - "Unique within the artifact."
+          description: "Change ID (e.g., 'SC001')."
+
+        timestamp:
+          type: string
+          required: true
+          format: ISO-8601
+          description: "When the change was approved."
+
+        requested_by:
+          type: string
+          required: true
+          constraints: [non_empty]
+          description: "Role or identifier of who requested the change."
+
+        approved_by:
+          type: string
+          required: true
+          constraints: [non_empty]
+          description: "Role or identifier of who approved (typically 'human_stakeholder')."
+
+        change_type:
+          type: enum
+          required: true
+          values: [add_criterion, modify_criterion, remove_criterion, modify_target_state, modify_binding_standard]
+          description: "Category of scope change."
+
+        rationale:
+          type: string
+          required: true
+          constraints: [non_empty]
+          description: "Why this change is needed."
+
+        affected_artifacts:
+          type: array
+          items: string
+          required: true
+          constraints:
+            - "At least one entry."
+            - "Each must be one of: target_state, tsc, binding_standard."
+          description: "Artifact types affected by this change."
+
+        before:
+          type: string
+          required: true
+          constraints: [non_empty]
+          description: "Description or snapshot of the state before the change."
+
+        after:
+          type: string
+          required: true
+          constraints: [non_empty]
+          description: "Description or snapshot of the state after the change."
+
+        affected_tsc_ids:
+          type: array
+          items: string
+          required: true
+          constraints:
+            - "Each must match '^TSC\\d{3,}$' or array may be empty []."
+            - "May be empty if only target_state is affected."
+          description: "TSC criterion IDs affected by this change."
+
+        affected_work_items:
+          type: array
+          items: string
+          required: false
+          constraints:
+            - "Each must be a Beads entity ID."
+            - "May be empty or omitted."
+          description: "Beads entity IDs whose criteria or scope are impacted."
+
+        resulting_artifact_revisions:
+          type: object
+          required: true
+          description: "Revision numbers of artifacts after this change is applied."
+          fields:
+            target_state:
+              type: integer_or_null
+              required: true
+              constraints:
+                - "New revision number, or null if unchanged."
+              description: "New revision of target-state.yml after this change."
+
+            tsc:
+              type: integer_or_null
+              required: true
+              constraints:
+                - "New revision number, or null if unchanged."
+              description: "New revision of tsc.yml after this change."
+
+            binding_standard:
+              type: integer_or_null
+              required: true
+              constraints:
+                - "New revision number, or null if unchanged."
+              description: "New revision of binding-standard.yml after this change."

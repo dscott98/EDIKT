@@ -1,0 +1,84 @@
+schema_version: "1.0.0"
+artifact_type: target_state
+run_id: "2025-06-15-edikt-bootstrap"
+revision: 1
+created_at: "2025-06-15T10:00:00Z"
+updated_at: "2025-06-15T10:00:00Z"
+created_by: orchestrator
+updated_by: orchestrator
+
+title: "EDIKT Operational Substrate — Full Framework Bootstrap"
+description: >
+  Bootstrap the complete EDIKT governance framework. Build all governance
+  artifacts, agent definitions, artifact schemas, council definitions,
+  Beads system, observability schemas, command specs, and golden path
+  runbooks — producing a fully operational, manually executable governance
+  system for Claude Code.
+
+context:
+  current_state: >
+    EDIKT exists as 14 specification documents in _docs/. No implementation
+    artifacts exist — no directory structure, no templates, no governance
+    standards, no backlog files. The repository is empty except for _docs/.
+  motivation: >
+    Claude Code agents need concrete, unambiguous standards, templates, and
+    runbooks to execute governed work. Without these, every run reinvents
+    structure, leading to inconsistency and rework. The specifications are
+    complete and detailed — they need to be materialized into executable
+    artifacts.
+  constraints:
+    - "All artifacts must be file-based — no external databases or services."
+    - "Must work in single-session Claude Code before multi-agent orchestration."
+    - "YAML for governance artifacts, JSONL for event logs and Beads entities."
+    - "Every artifact goes in the location specified by Doc 1 (Repo Scaffold Spec)."
+    - "All acceptance criteria are binary: pass or fail. No partial credit."
+    - "Stabilize governance contracts and artifact schemas before building automation."
+  assumptions:
+    - "A single Claude Code session can reliably enact role transitions."
+    - "Git is available for persistence and versioning."
+    - "The 14 specification documents in _docs/ are the authoritative source of truth."
+    - "Context limits may require resumption — run state must survive session boundaries."
+  stakeholders:
+    - "Human Stakeholder (project owner)"
+    - "Claude Code agents (Orchestrator, Builder, Verifier)"
+
+outcomes:
+  - id: "OC1"
+    description: "All 44 tasks across 7 epics are complete with verified artifacts at their specified paths."
+    measurable: true
+    priority: must_have
+  - id: "OC2"
+    description: "A governed run can be executed manually using only the authored standards, templates, runbooks, and command specs — no structure must be invented ad hoc."
+    measurable: true
+    priority: must_have
+  - id: "OC3"
+    description: "All governance artifact schemas have templates and validation schemas with populated examples."
+    measurable: true
+    priority: must_have
+  - id: "OC4"
+    description: "The Beads backlog system is defined with entity schemas, lifecycle rules, compaction protocol, and entity templates."
+    measurable: true
+    priority: must_have
+  - id: "OC5"
+    description: "Golden path runbooks prove end-to-end system correctness — a third party can follow them to reproduce certified outcomes."
+    measurable: true
+    priority: should_have
+
+risks:
+  - id: "RK1"
+    description: "Context window limits may force session restart during the 44-task execution."
+    impact: medium
+    likelihood: high
+    mitigation: "Run state persists in files. Restart at current wave using existing runs/ and .beads/ state."
+  - id: "RK2"
+    description: "Single-session role transitions (Builder/Verifier) may not achieve true separation of duties."
+    impact: medium
+    likelihood: medium
+    mitigation: "Explicit role switches with fresh re-examination per AGENTS.md §6.1. Log all transitions."
+  - id: "RK3"
+    description: "Spec documents may contain inconsistencies that surface during materialization."
+    impact: low
+    likelihood: medium
+    mitigation: "Escalate via scope change protocol. Do not silently improvise."
+
+governance_mode: "full"

@@ -1,0 +1,141 @@
+id: "design-review"
+display_name: "Design Review"
+purpose: >
+  Structured technical review of a design or architecture proposal. Personas
+  evaluate against quality attributes (maintainability, scalability, security,
+  etc.) and identify defects, risks, and improvement opportunities.
+complexity: "medium"
+estimated_rounds: 2
+max_rounds: 3
+
+input_requirements:
+  required:
+    - "design_artifact: The design document, schema, architecture, or proposal to review."
+    - "design_goals: What the design is trying to achieve."
+    - "quality_attributes: List of quality attributes to evaluate (e.g., maintainability, security, performance)."
+  optional:
+    - "constraints: Technical or organizational constraints the design must respect."
+    - "prior_designs: References to prior designs for comparison."
+    - "standards: Specific standards or patterns the design should conform to."
+
+output_schema:
+  verdict_required: true
+  confidence_required: true
+  dissent_log_required: true
+  tsc_recommendations_allowed: true
+
+rounds:
+  - round_number: 1
+    name: "Individual Review"
+    instructions: >
+      Each persona reviews the design artifact through their lens. For each
+      quality attribute, provide:
+      1. Rating: strong / adequate / weak / not addressed
+      2. Findings: Specific observations (defects, risks, strengths)
+      3. Recommendations: Concrete suggestions for improvement
+      Personas should focus on their area of expertise and defer on areas
+      outside their boundaries.
+    interaction_model: "parallel"
+
+  - round_number: 2
+    name: "Synthesis and Verdict"
+    instructions: >
+      The moderator synthesizes findings across personas. Personas review
+      the synthesis and flag any missed points or disagreements. The council
+      produces a unified verdict:
+      1. Overall assessment: approved / approved-with-conditions / revise-and-resubmit / rejected
+      2. Mandatory changes (must be addressed before proceeding)
+      3. Recommended changes (should be addressed but not blocking)
+      4. Noted strengths (what the design does well)
+    interaction_model: "sequential"
+
+completion_criteria: >
+  Round 2 synthesis is complete. If personas disagree on the overall
+  assessment (e.g., one says approved, another says rejected), a Round 3
+  focused discussion resolves the disagreement or formally records it
+  as dissent.
+
+presentation_phase:
+  description: >
+    The initial phase where the design artifact is presented to the review
+    council. Ensures all personas have sufficient context before critique begins.
+  input_requirements:
+    - "The complete design artifact (document, schema, diagram, or architecture description)."
+    - "Stated design goals and the problem being solved."
+    - "Relevant quality attributes to evaluate against."
+  context_sharing: >
+    The moderator presents the design artifact along with goals, constraints,
+    and quality attributes. Personas may request clarification before Round 1
+    begins. All context is shared simultaneously to all personas.
+
+critique_rounds:
+  description: >
+    Structured critique proceeds in two phases: independent individual review
+    followed by moderated synthesis. This mirrors the rounds defined above.
+  phases:
+    - phase: "individual_review"
+      maps_to_round: 1
+      description: >
+        Each persona reviews independently through their expertise lens,
+        rating each quality attribute and providing specific findings and
+        recommendations.
+    - phase: "synthesis"
+      maps_to_round: 2
+      description: >
+        The moderator synthesizes findings across all personas. The council
+        converges on a unified verdict, categorizing changes as mandatory
+        or recommended.
+
+concern_prioritization:
+  description: >
+    How identified concerns and recommendations are categorized and prioritized
+    in the final review output.
+  categories:
+    - category: "mandatory_changes"
+      description: >
+        Issues that must be addressed before the design can proceed.
+        Typically defects, security vulnerabilities, or violations of
+        hard constraints.
+      severity: "blocking"
+    - category: "recommended_changes"
+      description: >
+        Improvements that should be addressed but are not blocking.
+        Typically quality improvements, maintainability enhancements,
+        or best-practice alignment.
+      severity: "non-blocking"
+    - category: "noted_strengths"
+      description: >
+        Aspects of the design that are done well and should be preserved.
+      severity: "informational"
+  severity_levels:
+    - "critical: Fundamental flaw that prevents the design from meeting its goals."
+    - "major: Significant issue that degrades quality but doesn't prevent function."
+    - "minor: Small improvement opportunity with limited impact."
+    - "informational: Observation or strength worth noting."
+
+verdict_format:
+  description: >
+    The possible verdict values the review council can produce and their
+    definitions.
+  verdicts:
+    - value: "approved"
+      definition: >
+        The design meets all stated goals and quality attributes. No mandatory
+        changes required. Proceed with implementation.
+    - value: "approved-with-conditions"
+      definition: >
+        The design is fundamentally sound but has mandatory changes that must
+        be addressed before or during implementation. The changes are well-defined
+        and do not require a full re-review.
+    - value: "revise-and-resubmit"
+      definition: >
+        The design has significant issues that require rework. A revised design
+        must be submitted for another review cycle before proceeding.
+    - value: "rejected"
+      definition: >
+        The design has fundamental flaws in approach or direction. A substantially
+        different design is needed. The review findings should inform the new
+        design effort.
+
+created_at: "2025-06-15T10:00:00Z"
+updated_at: "2025-06-15T10:00:00Z"

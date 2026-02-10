@@ -1,0 +1,271 @@
+# Trace Taxonomy
+#
+# Defines the canonical set of trace tags applied to all observability events
+# emitted during EDIKT governed runs. Every event MUST carry the required tags
+# and MAY carry conditional tags when the context is applicable.
+#
+# Reference: Observability Spec (Doc 9) §3 — Trace Taxonomy
+# Location:  edikt/observability/trace-taxonomy.yml
+#
+# Usage:
+#   - Event emitters MUST attach tags from this taxonomy.
+#   - Validators MUST reject events carrying tag values not listed here.
+#   - New tags or values require a revision to this taxonomy file.
+
+schema_version: "1.0.0"
+artifact_type: trace_taxonomy
+
+# ---------------------------------------------------------------------------
+# §1  Tag Definitions
+# ---------------------------------------------------------------------------
+# Each tag specifies:
+#   name           — machine-readable tag key (used in event payloads)
+#   description    — human-readable purpose of the tag
+#   type           — data type: enum (fixed set) | string (pattern-constrained)
+#   required       — yes  = every event MUST include this tag
+#                    conditional = included when the context applies (see notes)
+#   allowed_values — exhaustive list for enum types
+#   pattern        — regex constraint for string types
+#   notes          — additional usage guidance
+
+tags:
+
+  # --- Tag 1: mode -----------------------------------------------------------
+  - name: mode
+    description: >
+      The governance mode of the run at the time the event was emitted.
+      Determines which phases are enforced and what artifacts are required.
+    type: enum
+    required: yes
+    allowed_values:
+      - ungoverned
+      - light
+      - full
+    notes: >
+      Inherited from the enclosing run context. Set once when the run is
+      initialized via edikt:start and updated only on governance escalation
+      (governance_mode_change event). See Governance Standards §6.3.
+
+  # --- Tag 2: phase ----------------------------------------------------------
+  - name: phase
+    description: >
+      The active phase of the Directive Phase Model when the event was emitted.
+      Phases represent the sequential gates of the inner-loop execution cycle.
+    type: enum
+    required: yes
+    allowed_values:
+      - observe
+      - think
+      - plan
+      - build
+      - execute
+      - verify
+      - learn
+    notes: >
+      Inherited from the enclosing run context. Updated on each
+      phase_transition event. Values correspond to the seven phases of the
+      Directive Phase Model (T013): Observe, Think, Plan, Build, Execute,
+      Verify, Learn — expressed in lowercase.
+
+  # --- Tag 3: run_id ---------------------------------------------------------
+  - name: run_id
+    description: >
+      Unique identifier for the governed run. Links all events in a run to
+      a single traceable execution context.
+    type: string
+    required: yes
+    pattern: '^\d{4}-\d{2}-\d{2}-.+$'
+    notes: >
+      Format: YYYY-MM-DD-<slug> (e.g., "2025-03-15-bootstrap-edikt").
+      Inherited from the enclosing run context. Set at run initialization
+      and immutable for the lifetime of the run. Must match the parent
+      directory name in runs/<run-id>/.
+
+  # --- Tag 4: command ---------------------------------------------------------
+  - name: command
+    description: >
+      The EDIKT command that produced the event. Identifies which operational
+      entry point triggered the observed behavior.
+    type: enum
+    required: conditional
+    allowed_values:
+      - "edikt:start"
+      - "edikt:tsc"
+      - "edikt:bind"
+      - "edikt:plan"
+      - "edikt:council"
+      - "edikt:verify"
+      - "edikt:certify"
+      - "edikt:learn"
+    notes: >
+      Event-specific — set by the event emitter. Required when the event is
+      directly produced by a command invocation. Omitted for events that
+      arise from internal framework logic without a direct command trigger.
+
+  # --- Tag 5: council ---------------------------------------------------------
+  - name: council
+    description: >
+      The name of the council that produced the event. Identifies which
+      deliberation body was responsible for the observed activity.
+    type: string
+    required: conditional
+    pattern: '^[a-z][a-z0-9-]*$'
+    notes: >
+      Event-specific — set by the event emitter. Required when the event
+      originates from a council deliberation session. Value must match a
+      council name registered in the deliberation module (e.g.,
+      "architecture-council", "governance-council", "risk-council").
+
+  # --- Tag 6: workflow --------------------------------------------------------
+  - name: workflow
+    description: >
+      The council workflow in use when the event was emitted. Identifies the
+      deliberation pattern governing the council session.
+    type: enum
+    required: conditional
+    allowed_values:
+      - quick_check
+      - full_debate
+      - option_evaluation
+      - design_review
+      - risk_assessment
+      - post_incident
+    notes: >
+      Event-specific — set by the event emitter. Required when a council tag
+      is present. The workflow determines the structure and rounds of the
+      deliberation. See edikt/deliberation/workflows/ for definitions.
+
+  # --- Tag 7: work_item_id ---------------------------------------------------
+  - name: work_item_id
+    description: >
+      The Beads entity (epic, story, task, or subtask) that this event
+      pertains to. Links events to specific backlog items for traceability.
+    type: string
+    required: conditional
+    pattern: '^(E|S|T|ST)\d{3,}$'
+    notes: >
+      Event-specific — set by the event emitter. Required when the event is
+      scoped to a particular work item. Omitted for run-level events (e.g.,
+      phase transitions where work_item_id is null). Prefix indicates entity
+      type: E=Epic, S=Story, T=Task, ST=Subtask.
+
+  # --- Tag 8: severity --------------------------------------------------------
+  - name: severity
+    description: >
+      The severity level of the event. Indicates the operational significance
+      and urgency of the recorded observation.
+    type: enum
+    required: yes
+    allowed_values:
+      - info
+      - warn
+      - error
+    notes: >
+      Event-specific — set by the event emitter. Default is "info" for
+      routine operational events. Use "warn" for recoverable anomalies that
+      may require attention. Use "error" for failures that block progress or
+      violate governance constraints.
+
+# ---------------------------------------------------------------------------
+# §2  Tag Combination Rules
+# ---------------------------------------------------------------------------
+# Rules governing how tags relate to each other, including inheritance,
+# co-occurrence constraints, and immutability guarantees.
+
+tag_combination_rules:
+
+  # --- §2.1 Tag Propagation ---------------------------------------------------
+  propagation:
+    description: >
+      Defines which tags are inherited from the enclosing context versus set
+      independently by each event emitter.
+
+    inherited_tags:
+      description: >
+        These tags are inherited from the enclosing run or phase context.
+        They are set once by the context initializer and automatically
+        propagated to all events within that context. Event emitters MUST NOT
+        override inherited tags — they are read from the active context.
+      tags:
+        - mode
+        - run_id
+        - phase
+
+    event_specific_tags:
+      description: >
+        These tags are set by the individual event emitter at the point of
+        emission. They are not inherited from context and must be explicitly
+        provided by the code path that produces the event.
+      tags:
+        - command
+        - council
+        - workflow
+        - work_item_id
+        - severity
+
+  # --- §2.2 Tag Immutability --------------------------------------------------
+  immutability:
+    description: >
+      Once a tag value is written to an event record, it MUST NOT be modified.
+      Tags are immutable after emission. If a context change occurs (e.g.,
+      governance mode escalation or phase transition), new events emitted
+      after the change carry the updated context values, but previously
+      emitted events retain their original tag values. This guarantees that
+      the event log is an accurate historical record.
+    rule: "Tags are write-once. No retroactive modification of emitted events."
+
+  # --- §2.3 Co-occurrence Constraints -----------------------------------------
+  co_occurrence:
+    description: >
+      Rules governing which tags must or must not appear together.
+    rules:
+      - id: "CO-001"
+        rule: "When council is present, workflow MUST also be present."
+        description: >
+          Every council deliberation operates within a workflow. An event
+          tagged with a council but missing a workflow is invalid.
+
+      - id: "CO-002"
+        rule: "When workflow is present, council MUST also be present."
+        description: >
+          A workflow always executes in the context of a council. A workflow
+          tag without a council tag is invalid.
+
+      - id: "CO-003"
+        rule: "When command is 'edikt:council', both council and workflow MUST be present."
+        description: >
+          The edikt:council command always targets a specific council using a
+          specific workflow. Both context tags are mandatory for this command.
+
+      - id: "CO-004"
+        rule: >
+          The required tags (mode, phase, run_id, severity) MUST be present
+          on every event without exception.
+        description: >
+          These four tags form the minimum context for any traceable event.
+          Validators MUST reject events missing any required tag.
+
+  # --- §2.4 Validation Behavior -----------------------------------------------
+  validation:
+    description: >
+      How validators should handle tag violations at event ingestion time.
+    rules:
+      - id: "VAL-001"
+        rule: "Reject events with enum tag values not in allowed_values."
+        action: reject
+
+      - id: "VAL-002"
+        rule: "Reject events with string tag values not matching the defined pattern."
+        action: reject
+
+      - id: "VAL-003"
+        rule: "Reject events missing any tag with required=yes."
+        action: reject
+
+      - id: "VAL-004"
+        rule: "Warn on events missing conditional tags when context suggests they should be present."
+        action: warn
+
+      - id: "VAL-005"
+        rule: "Reject events violating co-occurrence constraints (CO-001 through CO-004)."
+        action: reject

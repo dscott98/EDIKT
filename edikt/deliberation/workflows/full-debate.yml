@@ -1,0 +1,66 @@
+id: "full-debate"
+display_name: "Full Debate"
+purpose: >
+  Multi-round structured debate for high-stakes decisions. Personas present
+  positions, challenge each other, and converge (or formally disagree) on a
+  verdict. Designed to surface trade-offs and prevent groupthink.
+complexity: "high"
+estimated_rounds: 3
+max_rounds: 5
+
+input_requirements:
+  required:
+    - "question: The specific decision or question to be debated."
+    - "context: Full background including current state, constraints, and relevant artifacts."
+    - "stakes: Why this decision matters -- what are the consequences of getting it wrong."
+  optional:
+    - "positions: Pre-identified positions or options (if the Orchestrator has initial framing)."
+    - "prior_deliberations: References to prior council outputs relevant to this question."
+
+output_schema:
+  verdict_required: true
+  confidence_required: true
+  dissent_log_required: true
+  tsc_recommendations_allowed: true
+
+rounds:
+  - round_number: 1
+    name: "Opening Positions"
+    instructions: >
+      Each persona states their initial position on the question. Each provides:
+      1. Position statement (2-4 sentences)
+      2. Key argument supporting the position
+      3. Key risk or concern they see
+      Personas should operate from their declared lens and biases.
+    interaction_model: "parallel"
+
+  - round_number: 2
+    name: "Challenge and Response"
+    instructions: >
+      Each persona identifies the strongest counter-argument to their position
+      (ideally raised by a tension-pair persona) and responds to it. Each provides:
+      1. The strongest challenge to their position
+      2. Their response or concession
+      3. Whether their position has shifted and how
+      Personas may reference other personas' Round 1 statements.
+    interaction_model: "sequential"
+
+  - round_number: 3
+    name: "Convergence"
+    instructions: >
+      Each persona provides their final position, acknowledging where consensus
+      exists and where disagreement remains. Each provides:
+      1. Final position (may have evolved from Round 1)
+      2. Areas of agreement with other personas
+      3. Remaining disagreements (these become dissent log entries)
+      4. Recommended action for the Orchestrator
+    interaction_model: "sequential"
+
+completion_criteria: >
+  Round 3 is complete. If substantial new arguments emerged in Round 3 that
+  haven't been addressed, the moderator may call for one additional round
+  (up to max_rounds). The debate ends when either consensus is reached or
+  all positions are fully articulated and disagreements are recorded.
+
+created_at: "2025-06-15T10:00:00Z"
+updated_at: "2025-06-15T10:00:00Z"

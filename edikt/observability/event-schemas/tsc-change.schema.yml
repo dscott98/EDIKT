@@ -1,0 +1,161 @@
+# TSC Change Event Schema
+#
+# Covers two related event types:
+#   tsc_created  — emitted when the TSC artifact is first created (section 5.2)
+#   tsc_changed  — emitted when the TSC artifact is revised     (section 5.3)
+#
+# Reference: Doc 9 (Observability Spec) sections 5.2 and 5.3
+# Location:  edikt/observability/event-schemas/tsc-change.schema.yml
+
+schema_version: "1.0.0"
+
+# ---------------------------------------------------------------------------
+# This file defines two event_type variants that share a log file. They are
+# grouped here because they both describe TSC lifecycle mutations.
+# ---------------------------------------------------------------------------
+
+event_types:
+
+  # =========================================================================
+  # tsc_created  (Doc 9 section 5.2)
+  # =========================================================================
+  - event_type: tsc_created
+
+    purpose: >
+      Emitted when the Target State Criteria artifact is first materialized
+      during a governed run. Records the initial criteria count, priority
+      breakdown, and the target-state revision from which the TSC was derived.
+
+    log_file: "events/directive-<run-id>.jsonl"
+
+    # --- Common Envelope (Doc 9 section 4.2) — same for all events ----------
+    # event_type, event_id, timestamp, run_id, mode, phase, command,
+    # work_item_id, severity, emitted_by, payload
+
+    payload_fields:
+
+      tsc_revision:
+        type: integer
+        required: true
+        constraints: [">=1"]
+        description: >
+          The revision number assigned to the newly created TSC artifact.
+          Always 1 for the initial creation event.
+
+      criteria_count:
+        type: integer
+        required: true
+        constraints: [">=1"]
+        description: "Total number of criteria in the initial TSC."
+
+      must_have_count:
+        type: integer
+        required: true
+        constraints: [">=0"]
+        description: "Count of criteria with priority must_have."
+
+      should_have_count:
+        type: integer
+        required: true
+        constraints: [">=0"]
+        description: "Count of criteria with priority should_have."
+
+      nice_to_have_count:
+        type: integer
+        required: true
+        constraints: [">=0"]
+        description: "Count of criteria with priority nice_to_have."
+
+      source_target_state_revision:
+        type: integer
+        required: true
+        constraints: [">=1"]
+        description: >
+          Revision of target-state.yml from which this TSC was derived.
+
+      criteria_ids:
+        type: array
+        items: string
+        required: true
+        constraints:
+          - "Each must match '^TSC\\d{3,}$'."
+          - "Length must equal criteria_count."
+        description: "Ordered list of all criterion IDs in the new TSC."
+
+    example: |
+      {"event_type":"tsc_created","event_id":"b2c3d4e5-f6a7-8901-bcde-f23456789012","timestamp":"2025-03-15T11:00:00Z","run_id":"2025-03-15-bootstrap-edikt","mode":"full","phase":"think","command":"edikt:tsc","work_item_id":null,"severity":"info","emitted_by":"orchestrator","payload":{"tsc_revision":1,"criteria_count":12,"must_have_count":7,"should_have_count":3,"nice_to_have_count":2,"source_target_state_revision":1,"criteria_ids":["TSC001","TSC002","TSC003","TSC004","TSC005","TSC006","TSC007","TSC008","TSC009","TSC010","TSC011","TSC012"]}}
+
+  # =========================================================================
+  # tsc_changed  (Doc 9 section 5.3)
+  # =========================================================================
+  - event_type: tsc_changed
+
+    purpose: >
+      Emitted whenever the TSC artifact is revised after its initial creation.
+      Records the delta between the previous and new revisions, including
+      criteria added, modified, or removed, and the rationale for the change.
+
+    log_file: "events/directive-<run-id>.jsonl"
+
+    payload_fields:
+
+      previous_revision:
+        type: integer
+        required: true
+        constraints: [">=1"]
+        description: "TSC revision number before this change."
+
+      new_revision:
+        type: integer
+        required: true
+        constraints:
+          - ">=2"
+          - "Must equal previous_revision + 1."
+        description: "TSC revision number after this change."
+
+      scope_change_ref:
+        type: string_or_null
+        required: true
+        description: >
+          Reference to the scope-change record that triggered this TSC
+          revision. Null if the change was not triggered by a scope change
+          (e.g., council-directed refinement).
+
+      criteria_added:
+        type: array
+        items: string
+        required: true
+        constraints:
+          - "Each must match '^TSC\\d{3,}$'."
+        description: "IDs of criteria added in this revision."
+
+      criteria_modified:
+        type: array
+        items: string
+        required: true
+        constraints:
+          - "Each must match '^TSC\\d{3,}$'."
+        description: "IDs of criteria whose statement or priority changed."
+
+      criteria_removed:
+        type: array
+        items: string
+        required: true
+        constraints:
+          - "Each must match '^TSC\\d{3,}$'."
+        description: "IDs of criteria removed in this revision."
+
+      new_criteria_count:
+        type: integer
+        required: true
+        constraints: [">=1"]
+        description: "Total criteria count after applying the change."
+
+      rationale:
+        type: string
+        required: true
+        description: >
+          Human-readable explanation of why the TSC was revised.
+
+    example: |
+      {"event_type":"tsc_changed","event_id":"c3d4e5f6-a7b8-9012-cdef-345678901234","timestamp":"2025-03-15T14:30:00Z","run_id":"2025-03-15-bootstrap-edikt","mode":"full","phase":"plan","command":"edikt:tsc","work_item_id":null,"severity":"info","emitted_by":"orchestrator","payload":{"previous_revision":1,"new_revision":2,"scope_change_ref":"SC001","criteria_added":["TSC013"],"criteria_modified":["TSC005"],"criteria_removed":[],"new_criteria_count":13,"rationale":"Added TSC013 for CLI help output per scope change SC001; refined TSC005 wording for measurability."}}

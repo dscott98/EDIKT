@@ -1,0 +1,199 @@
+# Target State Schema
+# Defines field types, required/optional status, and validation constraints.
+# Reference: Doc 5 (Artifact Schema Catalog) §2 (common fields) + §3 (target state fields)
+# Template: edikt/directive/templates/target-state.yml
+
+artifact_type_value: target_state
+
+# --- Common Metadata Fields (§2) ---
+common_fields:
+  schema_version:
+    type: string
+    required: true
+    pattern: '^\d+\.\d+\.\d+$'
+    description: "Semver version of this artifact's schema."
+
+  artifact_type:
+    type: enum
+    required: true
+    values: [target_state]
+    description: "Must be 'target_state' for this artifact."
+
+  run_id:
+    type: string
+    required: true
+    constraints:
+      - non_empty
+      - "Must match the parent directory name in runs/<run-id>/."
+    description: "The governed run this artifact belongs to."
+
+  revision:
+    type: integer
+    required: true
+    constraints:
+      - ">=1"
+      - "Increments by exactly 1 on each material update."
+    description: "Monotonically increasing revision number within the run."
+
+  created_at:
+    type: string
+    required: true
+    format: ISO-8601
+    description: "Timestamp of initial creation."
+
+  updated_at:
+    type: string
+    required: true
+    format: ISO-8601
+    description: "Timestamp of most recent revision."
+
+  created_by:
+    type: enum
+    required: true
+    values: [orchestrator, builder, verifier, council_member, human_stakeholder]
+    description: "Role that created the artifact."
+
+  updated_by:
+    type: enum
+    required: true
+    values: [orchestrator, builder, verifier, council_member, human_stakeholder]
+    description: "Role that made the most recent revision."
+
+# --- Target State Fields (§3) ---
+fields:
+  title:
+    type: string
+    required: true
+    constraints:
+      - non_empty
+      - "<=120 characters"
+    description: "Short title for the target state."
+
+  description:
+    type: string
+    required: true
+    constraints:
+      - non_empty
+    description: "Narrative description of the desired end state."
+
+  context:
+    type: object
+    required: true
+    description: "Background and constraints."
+    fields:
+      current_state:
+        type: string
+        required: true
+        constraints: [non_empty]
+        description: "What exists now -- the starting point."
+
+      motivation:
+        type: string
+        required: true
+        constraints: [non_empty]
+        description: "Why this change is needed."
+
+      constraints:
+        type: array
+        items: string
+        required: true
+        constraints:
+          - "May be empty []."
+        description: "Non-negotiable boundaries."
+
+      assumptions:
+        type: array
+        items: string
+        required: true
+        constraints:
+          - "May be empty []."
+        description: "Assumptions the plan rests on."
+
+      stakeholders:
+        type: array
+        items: string
+        required: true
+        constraints:
+          - "At least one entry."
+        description: "Who cares about this outcome."
+
+  outcomes:
+    type: array
+    required: true
+    constraints:
+      - "At least one entry."
+    items:
+      type: object
+      fields:
+        id:
+          type: string
+          required: true
+          pattern: '^OC\d+$'
+          constraints:
+            - "Unique within the artifact."
+          description: "Outcome ID (e.g., 'OC1', 'OC2')."
+
+        description:
+          type: string
+          required: true
+          constraints: [non_empty]
+          description: "What this outcome achieves."
+
+        measurable:
+          type: boolean
+          required: true
+          description: "Can this outcome be objectively measured?"
+
+        priority:
+          type: enum
+          required: true
+          values: [must_have, should_have, nice_to_have]
+          description: "Priority level for this outcome."
+
+  risks:
+    type: array
+    required: false
+    constraints:
+      - "May be omitted or empty."
+    items:
+      type: object
+      fields:
+        id:
+          type: string
+          required: true
+          pattern: '^RK\d+$'
+          constraints:
+            - "Unique within the artifact."
+          description: "Risk ID (e.g., 'RK1')."
+
+        description:
+          type: string
+          required: true
+          constraints: [non_empty]
+          description: "What could go wrong."
+
+        impact:
+          type: enum
+          required: true
+          values: [high, medium, low]
+          description: "Impact level."
+
+        likelihood:
+          type: enum
+          required: true
+          values: [high, medium, low]
+          description: "Likelihood level."
+
+        mitigation:
+          type: string
+          required: true
+          constraints:
+            - non_empty
+            - "Use 'accepted' for unmitigated risks."
+          description: "Planned mitigation."
+
+  governance_mode:
+    type: enum
+    required: true
+    values: [light, full]
+    description: "Governance mode for this run."

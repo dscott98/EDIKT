@@ -1,0 +1,118 @@
+# Council Round Event Schema
+#
+# Emitted after each deliberation round within a council session. Records
+# the positions taken by each persona, convergence status, and facilitator
+# observations.
+#
+# Reference: Doc 9 (Observability Spec) section 5.5
+# Location:  edikt/observability/event-schemas/council-round.schema.yml
+
+schema_version: "1.0.0"
+event_type: council_round
+
+purpose: >
+  Records the outcome of a single deliberation round within a council session.
+  Each round captures the position (signal, rationale, concern) of every
+  participating persona and whether convergence has been detected. Multiple
+  council_round events may be emitted per session, one per round, until a
+  verdict is reached.
+
+log_file: "events/council-<run-id>.jsonl"
+
+# ---------------------------------------------------------------------------
+# Common Envelope Fields (Doc 9 section 4.2)
+# ---------------------------------------------------------------------------
+# event_type, event_id, timestamp, run_id, mode, phase, command,
+# work_item_id, severity, emitted_by, payload
+
+# ---------------------------------------------------------------------------
+# Payload Fields
+# ---------------------------------------------------------------------------
+payload_fields:
+
+  session_id:
+    type: string
+    required: true
+    description: >
+      Unique identifier for the council session. Links all rounds and the
+      final verdict within a single deliberation. Format: UUID v4.
+
+  council_name:
+    type: string
+    required: true
+    pattern: '^[a-z][a-z0-9-]*$'
+    description: >
+      Name of the council conducting the deliberation (e.g.,
+      "architecture-council", "governance-council").
+
+  workflow_id:
+    type: string
+    required: true
+    description: >
+      Identifier of the deliberation workflow being used (e.g.,
+      "full_debate", "quick_check", "design_review").
+
+  round_number:
+    type: integer
+    required: true
+    constraints: [">=1"]
+    description: "Sequential round number within the session (1-indexed)."
+
+  total_rounds:
+    type: integer_or_null
+    required: true
+    description: >
+      Total number of rounds expected for the session, if known. Null when
+      the workflow uses dynamic termination (convergence-based).
+
+  positions:
+    type: array
+    required: true
+    constraints:
+      - "At least one entry per round."
+    description: "Position taken by each participating persona in this round."
+    items:
+      type: object
+      fields:
+        persona_name:
+          type: string
+          required: true
+          description: "Name of the deliberating persona."
+
+        signal:
+          type: enum
+          required: true
+          values: [strong_support, support, neutral, concern, strong_concern, block]
+          description: "The persona's signal for this round."
+
+        rationale:
+          type: string
+          required: true
+          description: "The persona's reasoning behind their signal."
+
+        concern:
+          type: string_or_null
+          required: false
+          description: >
+            Specific concern raised, if any. Null when signal is supportive
+            and no issues were identified.
+
+  convergence_detected:
+    type: boolean
+    required: true
+    description: >
+      Whether the facilitator detected convergence among the personas in
+      this round. When true, the session may proceed to verdict.
+
+  facilitator_notes:
+    type: string_or_null
+    required: false
+    description: >
+      Optional observations from the facilitator about the round dynamics,
+      convergence trajectory, or issues requiring attention.
+
+# ---------------------------------------------------------------------------
+# Example (JSONL record)
+# ---------------------------------------------------------------------------
+example: |
+  {"event_type":"council_round","event_id":"e5f6a7b8-c9d0-1234-efab-567890123456","timestamp":"2025-03-15T15:00:00Z","run_id":"2025-03-15-bootstrap-edikt","mode":"full","phase":"plan","command":"edikt:council","work_item_id":null,"severity":"info","emitted_by":"council_member","payload":{"session_id":"f6a7b8c9-d0e1-2345-fabc-678901234567","council_name":"architecture-council","workflow_id":"full_debate","round_number":1,"total_rounds":null,"positions":[{"persona_name":"pragmatist","signal":"support","rationale":"The proposed directory structure aligns with established conventions and is easy to navigate.","concern":null},{"persona_name":"critic","signal":"concern","rationale":"The schema validation layer is underspecified — we need explicit error messages for each constraint violation.","concern":"Schema validation error messages are not defined."},{"persona_name":"visionary","signal":"strong_support","rationale":"This foundation enables future extensibility for plugin-based workflows.","concern":null}],"convergence_detected":false,"facilitator_notes":"Round 1 shows broad support with one actionable concern from critic. Proceeding to round 2 to address schema validation gap."}}

@@ -1,0 +1,138 @@
+# Routing Table
+#
+# Guides the Orchestrator in deciding whether to invoke a council, which
+# council to invoke, and which workflow to use. See the Council Module Spec
+# (_docs/edikt-council-module-spec.md) section 6 for full context.
+#
+# Location: edikt/deliberation/workflows/routing-table.yml
+#
+# The Orchestrator follows this process when evaluating whether to invoke
+# a council:
+#   1. Identify trigger signals in the current situation.
+#   2. Match against routing_rules by trigger_signals.
+#   3. Check governance mode >= governance_mode_minimum.
+#   4. Evaluate priority: required rules must be followed; recommended rules
+#      should be followed unless documented reason exists; optional rules are
+#      at the Orchestrator's discretion.
+#   5. Select the council whose activation_criteria best match the domain.
+#   6. Use the recommended_workflow or override with justification.
+#   7. Validate composition (diversity requirement, min/max personas).
+#   8. Invoke per AGENTS.md section 3.5.
+
+routing_rules:
+  - id: "RT001"
+    trigger_pattern: "Binary go/no-go decision with low-to-moderate stakes"
+    trigger_signals:
+      - "Orchestrator needs a sanity check before proceeding"
+      - "Decision is straightforward but benefits from multiple perspectives"
+      - "Time pressure -- fast turnaround needed"
+    recommended_council: "architecture-council"
+    recommended_workflow: "quick-check"
+    governance_mode_minimum: "light"
+    priority: "optional"
+    rationale: >
+      Quick Check provides fast multi-perspective validation without heavy
+      process. Appropriate when the Orchestrator has reasonable confidence
+      but wants confirmation from diverse lenses before committing.
+
+  - id: "RT002"
+    trigger_pattern: "High-stakes decision with significant trade-offs"
+    trigger_signals:
+      - "Decision affects project direction, timeline, or cost"
+      - "Multiple viable approaches exist with different trade-off profiles"
+      - "Stakeholders have competing priorities"
+      - "The cost of a wrong decision is high"
+    recommended_council: "governance-council"
+    recommended_workflow: "full-debate"
+    governance_mode_minimum: "full"
+    priority: "recommended"
+    rationale: >
+      Full Debate ensures trade-offs are explored and dissent is recorded
+      before committing. The multi-round structure surfaces arguments that
+      single-pass analysis would miss.
+
+  - id: "RT003"
+    trigger_pattern: "Choice between discrete, comparable alternatives"
+    trigger_signals:
+      - "2-6 concrete options exist"
+      - "Options can be evaluated against common criteria"
+      - "Quantitative comparison would aid the decision"
+    recommended_council: "architecture-council"
+    recommended_workflow: "option-evaluation"
+    governance_mode_minimum: "light"
+    priority: "recommended"
+    rationale: >
+      Option Evaluation provides a structured, defensible ranking with
+      transparent criteria. The weighted scoring matrix makes trade-offs
+      explicit and auditable.
+
+  - id: "RT004"
+    trigger_pattern: "Technical design or architecture requires review"
+    trigger_signals:
+      - "A design document, schema, or architecture proposal exists"
+      - "The design must meet quality standards"
+      - "Technical debt or integration risks are a concern"
+    recommended_council: "architecture-council"
+    recommended_workflow: "design-review"
+    governance_mode_minimum: "light"
+    priority: "recommended"
+    rationale: >
+      Design Review catches defects early and validates quality attributes
+      before implementation. Structured review against quality attributes
+      prevents costly rework.
+
+  - id: "RT005"
+    trigger_pattern: "Initiative, plan, or decision carries significant risk"
+    trigger_signals:
+      - "New or unfamiliar territory"
+      - "External dependencies or uncontrollable factors"
+      - "Failure would have material consequences"
+      - "Stakeholders have expressed concern about risk"
+    recommended_council: "risk-council"
+    recommended_workflow: "risk-assessment"
+    governance_mode_minimum: "light"
+    priority: "recommended"
+    rationale: >
+      Risk Assessment systematically identifies and prioritizes threats
+      before they materialize. Produces a prioritized risk register that
+      informs mitigation planning.
+
+  - id: "RT006"
+    trigger_pattern: "Remediation loop -- 3rd failure on the same criterion"
+    trigger_signals:
+      - "A verification criterion has failed three times"
+      - "Remediation approaches have been exhausted"
+    recommended_council: "governance-council"
+    recommended_workflow: "full-debate"
+    governance_mode_minimum: "full"
+    priority: "required"
+    rationale: >
+      Persistent failure indicates a systemic issue. Full Debate explores
+      whether the criterion, approach, or both need revision. This is a
+      required rule because repeated failure without structured analysis
+      risks unbounded rework loops.
+
+  - id: "RT007"
+    trigger_pattern: "Scope change proposed that materially affects TSC"
+    trigger_signals:
+      - "A scope change would add, remove, or significantly modify TSC criteria"
+      - "The change affects must_have outcomes"
+    recommended_council: "governance-council"
+    recommended_workflow: "quick-check"
+    governance_mode_minimum: "full"
+    priority: "optional"
+    rationale: >
+      Quick Check validates that the scope change is sound before committing
+      to TSC revision. A lightweight sanity check prevents ill-considered
+      changes to the project's binding commitments.
+
+fallback_rule:
+  description: >
+    When no specific routing rule matches but the Orchestrator believes
+    deliberation would add value, default to Quick Check with the most
+    relevant available council.
+  action: >
+    Invoke the council whose activation_criteria.domains best match the
+    topic, using the quick-check workflow. If no council's domains match,
+    the Orchestrator proceeds without council deliberation and documents
+    the rationale for skipping deliberation in the run log.

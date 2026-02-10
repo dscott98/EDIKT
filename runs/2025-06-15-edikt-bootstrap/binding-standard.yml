@@ -1,0 +1,209 @@
+schema_version: "1.0.0"
+artifact_type: binding_standard
+run_id: "2025-06-15-edikt-bootstrap"
+revision: 1
+created_at: "2025-06-15T11:00:00Z"
+updated_at: "2025-06-15T11:00:00Z"
+created_by: orchestrator
+updated_by: orchestrator
+
+source_tsc_revision: 1
+
+verification_groups:
+  - id: "VG001"
+    title: "Repository Scaffold"
+    description: "Verification of canonical directory tree, gitignore, and README."
+    applicable_work_items: ["T001", "T002", "T003"]
+    criteria:
+      - tsc_ref: "TSC001"
+        verification_method: file_exists
+        verification_steps:
+          - "List all directories under edikt/, .beads/, governance/, events/, runbooks/, commands/."
+          - "Compare against Doc 1 §2 canonical tree and §6.1 init list."
+          - "Check for .gitkeep in empty leaf directories."
+        pass_condition: "All directories from Doc 1 §6.1 exist. No missing or unexpected directories."
+        fail_condition: "Any directory from the init list is missing or extra directories exist."
+        evidence_required: "Directory tree listing compared to canonical spec."
+
+  - id: "VG002"
+    title: "Governance Standards"
+    description: "Verification of DoR, DoD, and Verifier Rubric documents."
+    applicable_work_items: ["T004", "T005", "T006"]
+    criteria:
+      - tsc_ref: "TSC002"
+        verification_method: content_check
+        verification_steps:
+          - "Confirm governance/standards/dor.md exists."
+          - "Verify conditions R1–R6 present as numbered, binary-testable conditions."
+          - "Verify conditions R7–R9 present and labeled for governed mode."
+          - "Verify readiness objection protocol section exists."
+        pass_condition: "R1–R9 all present, numbered, binary-testable. Objection protocol defined."
+        fail_condition: "Any condition missing, unnumbered, or subjective."
+        evidence_required: "List of conditions found with binary-testability assessment."
+
+      - tsc_ref: "TSC003"
+        verification_method: content_check
+        verification_steps:
+          - "Confirm governance/standards/dod.md exists."
+          - "Verify conditions D1–D7 present as numbered, binary-testable."
+          - "Verify D5 enforces Builder/Verifier separation."
+        pass_condition: "D1–D7 all present, binary-testable. D5 explicitly references separation of duties."
+        fail_condition: "Any condition missing or D5 lacks separation language."
+        evidence_required: "List of conditions with separation of duties assessment."
+
+      - tsc_ref: "TSC004"
+        verification_method: content_check
+        verification_steps:
+          - "Confirm governance/standards/verifier-rubric.md exists."
+          - "Verify 5-step procedure: intake, precondition, per-criterion, aggregate, record."
+          - "Verify remediation protocol and loop-breaking threshold."
+        pass_condition: "All 5 verification steps defined. Remediation protocol with numeric threshold."
+        fail_condition: "Any step missing or threshold not defined."
+        evidence_required: "Section names and loop-breaking threshold value."
+
+  - id: "VG003"
+    title: "Agent Definitions"
+    description: "Verification of AGENTS.md."
+    applicable_work_items: ["T007"]
+    criteria:
+      - tsc_ref: "TSC005"
+        verification_method: content_check
+        verification_steps:
+          - "Confirm AGENTS.md exists at repo root."
+          - "Verify 5 roles defined: Orchestrator, Builder, Verifier, Council Member, Human Stakeholder."
+          - "For each role, verify responsibilities, permissions, constraints sections."
+          - "Verify handoff protocol, escalation rules, conflict resolution."
+        pass_condition: "All 5 roles with 3 subsections each. Handoff, escalation, conflict sections present."
+        fail_condition: "Any role or section missing."
+        evidence_required: "Role names and section presence checklist."
+
+  - id: "VG004"
+    title: "Governance Artifact Templates & Schemas"
+    description: "Verification of all 5 artifact template/schema pairs."
+    applicable_work_items: ["T008", "T009", "T010", "T011", "T012"]
+    criteria:
+      - tsc_ref: "TSC006"
+        verification_method: content_check
+        verification_steps:
+          - "Check 5 template files exist in edikt/directive/templates/."
+          - "Parse each template YAML. Confirm all fields from Doc 5 present."
+          - "Confirm common metadata fields present in each."
+        pass_condition: "All 5 templates exist, parse as valid YAML, contain all specified fields."
+        fail_condition: "Any template missing, unparseable, or missing fields."
+        evidence_required: "Per-template field checklist."
+
+      - tsc_ref: "TSC007"
+        verification_method: content_check
+        verification_steps:
+          - "Check 5 schema files exist in edikt/directive/schemas/."
+          - "Each schema defines types and required/optional for every field."
+        pass_condition: "All 5 schemas exist with complete field definitions."
+        fail_condition: "Any schema missing or incomplete."
+        evidence_required: "Per-schema field coverage count."
+
+  - id: "VG005"
+    title: "Directive Phase Model"
+    description: "Verification of phase model document."
+    applicable_work_items: ["T013"]
+    criteria:
+      - tsc_ref: "TSC008"
+        verification_method: content_check
+        verification_steps:
+          - "Confirm edikt/directive/phase-model.md exists."
+          - "Verify all 7 phases defined with entry/exit criteria."
+          - "Verify phase-artifact matrix."
+          - "Verify governance mode applicability per phase."
+        pass_condition: "All 7 phases with criteria, roles, artifacts, matrix."
+        fail_condition: "Any phase or matrix element missing."
+        evidence_required: "Phase inventory and matrix completeness check."
+
+  - id: "VG006"
+    title: "Council & Deliberation System"
+    description: "Verification of council schemas, routing, and workflows."
+    applicable_work_items: ["T014", "T015", "T016", "T017", "T018", "T019", "T020", "T021"]
+    criteria:
+      - tsc_ref: "TSC009"
+        verification_method: content_check
+        verification_steps:
+          - "Verify council schema in edikt/deliberation/councils/README.md."
+          - "Verify persona schema defined."
+          - "Verify routing-table.yml with ≥5 entries."
+          - "Verify 5 workflow YAML files exist and parse."
+        pass_condition: "Schemas defined, routing table ≥5 entries, 5 workflows parseable."
+        fail_condition: "Any schema, routing entry, or workflow missing."
+        evidence_required: "File list, routing entry count, YAML parse results."
+
+  - id: "VG007"
+    title: "Beads System"
+    description: "Verification of Beads schema, compaction, and templates."
+    applicable_work_items: ["T022", "T023", "T024"]
+    criteria:
+      - tsc_ref: "TSC010"
+        verification_method: content_check
+        verification_steps:
+          - "Verify edikt/memory/beads-schema.md defines all 4 entity types."
+          - "Verify lifecycle states and parent-child invariants."
+          - "Verify compaction-protocol.md exists."
+          - "Verify 4 templates in .beads/templates/."
+        pass_condition: "Schema complete, compaction defined, all 4 templates exist and parse."
+        fail_condition: "Any entity type, invariant, protocol section, or template missing."
+        evidence_required: "Entity type list, template parse results."
+
+  - id: "VG008"
+    title: "Observability"
+    description: "Verification of trace taxonomy, event schemas, and redaction policy."
+    applicable_work_items: ["T025", "T026", "T027"]
+    criteria:
+      - tsc_ref: "TSC011"
+        verification_method: content_check
+        verification_steps:
+          - "Verify trace-taxonomy.yml with ≥5 tags."
+          - "Verify 7 event schema files in event-schemas/."
+          - "Verify redaction-policy.md exists."
+        pass_condition: "Taxonomy ≥5 tags, 7 schemas present, redaction policy defined."
+        fail_condition: "Any tag, schema, or policy section missing."
+        evidence_required: "Tag count, schema file list, redaction category list."
+
+  - id: "VG009"
+    title: "Command Specifications"
+    description: "Verification of all 8 edikt:* command specs."
+    applicable_work_items: ["T028", "T029", "T030", "T031", "T032", "T033", "T034", "T035"]
+    criteria:
+      - tsc_ref: "TSC012"
+        verification_method: content_check
+        verification_steps:
+          - "Verify 8 command spec files in commands/."
+          - "Each contains: intent, parameters, preconditions, produced artifacts, postconditions, failure modes, stop conditions, idempotency."
+        pass_condition: "All 8 specs exist with all 8 required sections."
+        fail_condition: "Any spec or section missing."
+        evidence_required: "Per-spec section checklist."
+
+  - id: "VG010"
+    title: "Golden Path Runbooks"
+    description: "Verification of runbooks and validation runs."
+    applicable_work_items: ["T036", "T037", "T038", "T039", "T040", "T041", "T042", "T043", "T044"]
+    criteria:
+      - tsc_ref: "TSC013"
+        verification_method: content_check
+        verification_steps:
+          - "Verify 5 runbook files in runbooks/."
+          - "Each has numbered steps, checkpoint markers, document references."
+        pass_condition: "All 5 runbooks exist with proper structure."
+        fail_condition: "Any runbook missing or lacking structure."
+        evidence_required: "Runbook file list and structure assessment."
+
+      - tsc_ref: "TSC014"
+        verification_method: manual_review
+        verification_steps:
+          - "Execute key runbooks end-to-end."
+          - "At each checkpoint, verify conditions hold."
+          - "Document any steps requiring improvisation."
+        pass_condition: "All checkpoints pass without improvisation."
+        fail_condition: "Any checkpoint fails or requires ad-hoc structure invention."
+        evidence_required: "Per-checkpoint pass/fail log."
+
+summary:
+  total_criteria: 14
+  must_have_count: 12
+  should_have_count: 2
+  nice_to_have_count: 0

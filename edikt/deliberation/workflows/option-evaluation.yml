@@ -1,0 +1,103 @@
+id: "option-evaluation"
+display_name: "Option Evaluation"
+purpose: >
+  Weighted scoring matrix for comparing discrete options. Each persona scores
+  each option against defined criteria from their perspective. Produces a
+  quantitative ranking alongside qualitative rationale.
+complexity: "medium"
+estimated_rounds: 2
+max_rounds: 3
+
+input_requirements:
+  required:
+    - "question: The decision being evaluated."
+    - "options: List of discrete options to compare (2-6 options)."
+    - "evaluation_criteria: List of criteria to score against, each with a weight (1-5)."
+    - "context: Background sufficient for informed scoring."
+  optional:
+    - "constraints: Hard constraints that eliminate options outright."
+    - "scoring_guidance: Additional guidance for how to interpret criteria."
+
+output_schema:
+  verdict_required: true
+  confidence_required: true
+  dissent_log_required: true
+  tsc_recommendations_allowed: true
+
+rounds:
+  - round_number: 1
+    name: "Individual Scoring"
+    instructions: >
+      Each persona independently scores each option against each criterion
+      on a 1-5 scale (1 = poor, 5 = excellent). For each score, provide a
+      one-sentence rationale. If a constraint eliminates an option, score it
+      as 0 with the constraint cited.
+    interaction_model: "parallel"
+
+  - round_number: 2
+    name: "Calibration and Final Scores"
+    instructions: >
+      Personas see all Round 1 scores. Each persona may adjust their scores
+      after seeing others' perspectives. For any adjustment, provide rationale.
+      The moderator computes weighted averages across all personas for each
+      option-criterion pair and produces the final ranking.
+    interaction_model: "sequential"
+
+completion_criteria: >
+  Round 2 is complete and the moderator has produced the final weighted
+  ranking. If scoring divergence is extreme (>2 points on any criterion
+  between any two personas), the moderator may call Round 3 for targeted
+  discussion on the divergent criteria.
+
+criteria_definition:
+  description: >
+    Defines the structure for evaluation criteria used to score options.
+    Each criterion must be clearly scoped so personas can score consistently.
+  fields:
+    - name: "name"
+      type: "string"
+      description: "Short, descriptive name for the criterion (e.g., 'Maintainability')."
+      required: true
+    - name: "description"
+      type: "string"
+      description: "Clear explanation of what the criterion measures and how to interpret it."
+      required: true
+    - name: "weight"
+      type: "integer"
+      range: "1-5"
+      description: "Relative importance of this criterion. 1 = least important, 5 = most important."
+      required: true
+
+weight_assignment:
+  description: >
+    Governs how weights are assigned to criteria and how they factor into
+    the final score computation.
+  method: "stakeholder-defined"
+  scale:
+    min: 1
+    max: 5
+    description: "Integer scale where 1 indicates low importance and 5 indicates critical importance."
+  normalization: >
+    Weights are normalized to sum to 1.0 before computing weighted averages.
+    Each criterion weight is divided by the total weight sum across all criteria.
+
+aggregation_rules:
+  description: >
+    Rules for combining individual persona scores into a final ranking.
+  computation: "weighted_average"
+  steps:
+    - "For each option-criterion pair, average scores across all personas."
+    - "Multiply each averaged criterion score by the normalized criterion weight."
+    - "Sum weighted scores across all criteria to produce the option's final score."
+  tie_breaking: >
+    If two options have identical final scores, the option with the higher
+    score on the highest-weighted criterion wins. If still tied, the moderator
+    casts the deciding preference.
+  divergence_threshold: 2.0
+  divergence_action: >
+    If any two personas diverge by more than 2.0 points on a single
+    criterion score, the moderator triggers a Round 3 calibration discussion
+    focused on the divergent criterion.
+
+created_at: "2025-06-15T10:00:00Z"
+updated_at: "2025-06-15T10:00:00Z"

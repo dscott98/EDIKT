@@ -1,0 +1,42 @@
+# Binding Standard Template
+# Copy this file to runs/<run-id>/binding-standard.yml and populate all fields.
+# Schema: edikt/directive/schemas/binding-standard.schema.yml
+# Reference: Doc 5 (Artifact Schema Catalog) §5
+#
+# CONSISTENCY CONSTRAINT: Every criterion in tsc.yml with status "pending" or
+# "failed" must appear in at least one verification group. No TSC criterion may
+# be unrepresented in the Binding Standard unless its status is "deferred".
+
+# --- Common Metadata (§2) ---
+schema_version: "1.0.0"
+artifact_type: binding_standard
+run_id: "<run-id>"
+revision: 1
+created_at: "<ISO-8601-timestamp>"
+updated_at: "<ISO-8601-timestamp>"
+created_by: orchestrator
+updated_by: orchestrator
+
+# --- Binding Standard Fields (§5) ---
+source_tsc_revision: 1  # Revision of tsc.yml this Binding Standard derives from
+
+verification_groups:
+  - id: "VG001"
+    title: "<descriptive title for the verification group>"
+    description: "<what this group covers>"
+    applicable_work_items: []  # Beads entity IDs (e.g., ["T001", "T002"])
+    criteria:
+      - tsc_ref: "TSC001"                    # References a TSC criterion ID
+        verification_method: content_check   # file_exists | content_check | automated_test | manual_review
+        verification_steps:
+          - "<step 1: concrete, executable instruction>"
+          - "<step 2: concrete, executable instruction>"
+        pass_condition: "<objectively observable state that constitutes a pass>"
+        fail_condition: "<objectively observable state that constitutes a fail>"
+        evidence_required: "<what the Verifier must capture and log>"
+
+summary:
+  total_criteria: 0        # Count of all criteria across all groups
+  must_have_count: 0       # Count of criteria with must_have priority (from TSC)
+  should_have_count: 0     # Count of criteria with should_have priority
+  nice_to_have_count: 0    # Count of criteria with nice_to_have priority
